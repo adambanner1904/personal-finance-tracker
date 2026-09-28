@@ -33,7 +33,7 @@ class AddInstitutionController @Inject() (
               Redirect(routes.AddInstitutionController.get())
                 .flashing("error" -> error.message)
             case Right(_) =>
-              Redirect(routes.ListInstitutionsController.get())
+              Redirect(routes.InstitutionsController.list())
                 .flashing("success" -> s"Institution '${institutionData.name}' created.")
       )
   }

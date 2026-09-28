@@ -99,14 +99,14 @@ class InstitutionRepositorySpec extends DbSpec:
       archived.archivedAt shouldBe defined
       
 
-      val unarchivedId = institutionRepo
+      val unarchivedInstitution = institutionRepo
         .unarchive(institutionId, session.userId)
         .execute
 
-      unarchivedId shouldBe institutionId
+      unarchivedInstitution shouldBe "To Dearchive"
 
       val result = institutionRepo
-        .findById(unarchivedId, session.userId)
+        .findById(institutionId, session.userId)
         .execute
         .value
       

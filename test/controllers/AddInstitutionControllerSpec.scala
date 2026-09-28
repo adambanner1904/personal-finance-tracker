@@ -36,7 +36,7 @@ class AddInstitutionControllerSpec extends ControllerSpec with MockInstitutionSe
 
       // Verify the result
       status(result) shouldBe SEE_OTHER
-      redirectLocation(result) shouldBe Some(routes.ListInstitutionsController.get().url)
+      redirectLocation(result) shouldBe Some(routes.InstitutionsController.list().url)
       flash(result).get("success") shouldBe Some("Institution 'New Bank' created.")
     }
 

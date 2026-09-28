@@ -6,7 +6,7 @@
   <div class="page-header">
     <h1>Archived Institutions</h1>
     <div class="actions">
-      <a class="button button-secondary" href="@routes.ListInstitutionsController.get()">Active institutions</a>
+      <a class="button button-secondary" href="@routes.InstitutionsController.list()">Active institutions</a>
     </div>
   </div>
 
@@ -27,7 +27,7 @@
               <td>@institution.name</td>
               <td>
                 <div class="actions">
-                  <a class="button button-secondary" href="@routes.ArchiveInstitutionController.unarchive(institution.id)">Unarchive</a>
+                  <a class="button button-secondary" href="@routes.InstitutionsController.unarchive(institution.id)">Unarchive</a>
                 </div>
               </td>
             </tr>

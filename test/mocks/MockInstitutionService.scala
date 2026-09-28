@@ -13,6 +13,9 @@ trait MockInstitutionService extends MockitoSugar:
   def mockListInstitutions(userId: Long, institutions: Institution*): Unit =
     when(mockInstitutionService.listInstitutions(userId)).thenReturn(institutions.toList)
 
+  def mockListArchivedInstitutions(userId: Long, institutions: Institution*): Unit =
+    when(mockInstitutionService.listArchivedInstitutions(userId)).thenReturn(institutions.toList)
+
   def mockAddInstitution(userId: Long, name: String)(response: Either[AddInstitutionError, Unit]): Unit =
     when(mockInstitutionService.addInstitution(name, userId)).thenReturn(response)
 
@@ -24,3 +27,6 @@ trait MockInstitutionService extends MockitoSugar:
 
   def mockArchiveInstitution(institutionId: Long, userId: Long)(response: String): Unit = 
     when(mockInstitutionService.archiveInstitution(institutionId, userId)).thenReturn(response)
+
+  def mockUnarchiveInstitution(institutionId: Long, userId: Long)(response: String): Unit =
+    when(mockInstitutionService.unarchiveInstitution(institutionId, userId)).thenReturn(response)

@@ -7,7 +7,7 @@
     <h1>Institutions</h1>
     <div class="actions">
       <a class="button button-primary" href="@routes.AddInstitutionController.get()">Add institution</a>
-      <a class="button button-secondary" href="@routes.ListArchivedInstitutionsController.get()">Archived institutions</a>
+      <a class="button button-secondary" href="@routes.InstitutionsController.archived()">Archived institutions</a>
     </div>
   </div>
 
@@ -29,7 +29,7 @@
               <td>
                 <div class="actions">
                   <a class="button button-secondary" href="@routes.RenameInstitutionController.get(institution.id)">Rename</a>
-                  <a class="button button-secondary" href="@routes.ArchiveInstitutionController.archive(institution.id)">Archive</a>
+                  <a class="button button-secondary" href="@routes.InstitutionsController.archive(institution.id)">Archive</a>
                 </div>
               </td>
             </tr>

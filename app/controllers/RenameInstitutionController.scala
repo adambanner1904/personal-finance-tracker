@@ -32,10 +32,10 @@ class RenameInstitutionController @Inject() (
           institutionService.findById(institutionId, request.userId) match
             case Some(institution) =>
               institutionService.renameInstitution(institutionId, request.userId)(institutionData.name)
-              Redirect(routes.ListInstitutionsController.get())
+              Redirect(routes.InstitutionsController.list())
                 .flashing("success" -> s"Institution '${institution.name}' renamed to '${institutionData.name}'.")
             case None =>
-              Redirect(routes.ListInstitutionsController.get())
+              Redirect(routes.InstitutionsController.list())
                 .flashing("error" -> s"Institution with ID $institutionId not found.")
       )
   }
