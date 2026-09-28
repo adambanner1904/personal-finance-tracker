@@ -19,3 +19,9 @@ class ArchiveInstitutionController @Inject() (
     Redirect(routes.ListInstitutionsController.get())
       .flashing("success" -> s"Institution '$archivedInstitution' archived.")
   }
+
+  def unarchive(institutionId: Long) = authenticatedAction { implicit request: UserRequest[?] =>
+    val unarchivedInstitution = institutionService.unarchiveInstitution(institutionId, request.userId)
+    Redirect(routes.ListArchivedInstitutionsController.get())
+      .flashing("success" -> s"Institution '$unarchivedInstitution' unarchived.")
+  }

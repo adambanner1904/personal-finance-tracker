@@ -19,6 +19,15 @@ class InstitutionRepository @Inject():
         order by name
     """.query[Institution].to[List]
 
+  def listArchived(userId: Long): ConnectionIO[List[Institution]] =
+    sql"""
+        select * 
+        from institutions 
+        where user_id = $userId
+        and archived_at is not null
+        order by name
+    """.query[Institution].to[List]
+
   def findById(id: Long, userId: Long): ConnectionIO[Option[Institution]] =
     sql"""
         select * 
@@ -50,13 +59,13 @@ class InstitutionRepository @Inject():
         returning name
     """.query[String].unique
 
-  def unarchive(institutionId: Long, userId: Long): ConnectionIO[Long] =
+  def unarchive(institutionId: Long, userId: Long): ConnectionIO[String] =
     sql"""
         update institutions set archived_at = null 
         where id = $institutionId 
         and user_id = $userId
-        returning id 
-    """.query[Long].unique
+        returning name
+    """.query[String].unique
 
   def rename(institutionId: Long, userId: Long)(newName: String): ConnectionIO[Long] =
     sql"""

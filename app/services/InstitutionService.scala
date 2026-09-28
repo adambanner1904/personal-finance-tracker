@@ -17,6 +17,9 @@ class InstitutionService @Inject (implicit
   def listInstitutions(userId: Long): List[Institution] =
     institutionRepo.list(userId).execute
 
+  def listArchivedInstitutions(userId: Long): List[Institution] =
+    institutionRepo.listArchived(userId).execute
+
   def findById(id: Long, userId: Long): Option[Institution] =
     institutionRepo.findById(id, userId).execute
     
@@ -32,4 +35,7 @@ class InstitutionService @Inject (implicit
 
   def archiveInstitution(institutionId: Long, userId: Long): String =
     institutionRepo.archive(institutionId, userId).execute
+
+  def unarchiveInstitution(institutionId: Long, userId: Long): String =
+    institutionRepo.unarchive(institutionId, userId).execute
     

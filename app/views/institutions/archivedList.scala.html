@@ -1,0 +1,39 @@
+@import models.Institution
+
+@(institutions: List[Institution])(implicit flash: Flash)
+
+@layout.authenticated("Archived Institutions") {
+  <div class="page-header">
+    <h1>Archived Institutions</h1>
+    <div class="actions">
+      <a class="button button-secondary" href="@routes.ListInstitutionsController.get()">Active institutions</a>
+    </div>
+  </div>
+
+  @if(institutions.isEmpty) {
+    <p class="empty-state">You don't have any archived institutions yet.</p>
+  } else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(institution <- institutions) {
+            <tr>
+              <td>@institution.name</td>
+              <td>
+                <div class="actions">
+                  <a class="button button-secondary" href="@routes.ArchiveInstitutionController.unarchive(institution.id)">Unarchive</a>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
