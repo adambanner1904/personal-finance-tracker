@@ -23,12 +23,8 @@ class InstitutionService @Inject (implicit
   def findById(id: Long, userId: Long): Option[Institution] =
     institutionRepo.findById(id, userId).execute
     
-  def addInstitution(name: String, userId: Long): Either[AddInstitutionError, Unit] =
-    institutionRepo.findByName(name, userId).execute match
-      case Some(_) => Left(AddInstitutionError.InstitutionAlreadyExists(name))
-      case None    =>
-        institutionRepo.insert(name, userId).execute
-        Right(())
+  def addInstitution(name: String, userId: Long): Either[AddInstitutionError, Long] =
+    institutionRepo.insert(name, userId).execute
 
   def renameInstitution(institutionId: Long, userId: Long)(newName: String): Unit = 
     institutionRepo.rename(institutionId, userId)(newName).execute

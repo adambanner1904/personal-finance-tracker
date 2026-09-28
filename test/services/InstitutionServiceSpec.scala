@@ -17,19 +17,19 @@ class InstitutionServiceSpec
 
   "InstitutionService" should:
     "return an error if the institution already exists" in {
-      mockFindByName(halifax.name, userId)(Some(halifax))
-      
-      val result = institutionService.addInstitution(halifax.name, userId)
-      result shouldBe Left(AddInstitutionError.InstitutionAlreadyExists(halifax.name))
+      val name = "Existing Institution"
+      mockInsert(name, validUserId)(Left(AddInstitutionError.InstitutionAlreadyExists(name)))
+
+      val result = institutionService.addInstitution(name, userId)
+      result shouldBe Left(AddInstitutionError.InstitutionAlreadyExists(name))
     }
 
     "successfully add a new institution if it does not exist" in {
       val name = "New Institution"
-      mockFindByName(name, userId)(None)
-      mockInsert(name, userId)
+      mockInsert(name, userId)(Right(1))
       
       val result = institutionService.addInstitution(name, userId)
-      result shouldBe Right(())
+      result shouldBe Right(1)
     }
 
     "return a list of names of all institutions" in {

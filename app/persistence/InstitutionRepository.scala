@@ -1,11 +1,13 @@
 package persistence
 
 import models.{Institution, Time}
+import models.errors.AddInstitutionError
 
 import javax.inject.{Inject, Singleton}
 
 import org.typelevel.doobie.ConnectionIO
 import org.typelevel.doobie.implicits.*
+import org.typelevel.doobie.postgres.*
 
 @Singleton
 class InstitutionRepository @Inject():
@@ -35,21 +37,15 @@ class InstitutionRepository @Inject():
         where id = $id
           and user_id = $userId
     """.query[Institution].option
+
     
-  def findByName(name: String, userId: Long): ConnectionIO[Option[Institution]] =
-    sql"""
-        select * 
-        from institutions 
-        where name = $name
-          and user_id = $userId
-    """.query[Institution].option
-    
-  def insert(name: String, userId: Long): ConnectionIO[Long] =
+  def insert(name: String, userId: Long): ConnectionIO[Either[AddInstitutionError, Long]] =
     sql"""
         insert into institutions (user_id, name) 
         values ($userId, $name)
         returning id
-    """.query[Long].unique
+    """.query[Long].unique.attemptSomeSqlState:
+      case sqlstate.class23.UNIQUE_VIOLATION => AddInstitutionError.InstitutionAlreadyExists(name)
 
   def archive(institutionId: Long, userId: Long): ConnectionIO[String] =
     sql"""

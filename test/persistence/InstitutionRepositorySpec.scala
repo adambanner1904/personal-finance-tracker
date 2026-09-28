@@ -134,8 +134,10 @@ class InstitutionRepositorySpec extends DbSpec:
   }
 
 object InstitutionRepositorySpec:
+  import org.scalatest.EitherValues.convertEitherToValuable
+  
   private def insertInstitution(
     name: String,
     userId: Long = 1L
   )(using institutionRepo: InstitutionRepository, xa: Transactor): Long =
-    institutionRepo.insert(name, userId).execute
+    institutionRepo.insert(name, userId).execute.value

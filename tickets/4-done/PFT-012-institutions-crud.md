@@ -18,16 +18,16 @@ Institutions are the grouping layer that makes multiple accounts per provider po
 - [x] Institution repository: list by user, find by id+user, insert, update
 - [x] `GET /institutions` list page showing name and account count
 - [x] `GET/POST /institutions/new` create form
-- [ ] `GET/POST /institutions/:id/edit` edit form
-- [ ] Validate name: required, trimmed, sensible max length, unique per user
-- [ ] Empty state on the list page pointing to "add your first institution"
+- [x] `GET/POST /institutions/:id/edit` edit form
+- [x] Validate name: required, trimmed, sensible max length, unique per user
+- [x] Empty state on the list page pointing to "add your first institution"
 
 ## Acceptance criteria
 
-- [ ] An institution can be created, appears in the list, and can be renamed
-- [ ] Blank or whitespace-only names are rejected with an inline error
-- [ ] Another user's institution id returns not-found
-- [ ] Renaming an institution does not affect its accounts or historical data
+- [x] An institution can be created, appears in the list, and can be renamed
+- [x] Blank or whitespace-only names are rejected with an inline error
+- [x] Another user's institution id returns not-found
+- [x] Renaming an institution does not affect its accounts or historical data
 
 ## Notes / decisions
 
