@@ -27,6 +27,7 @@ class RenameInstitutionControllerSpec
       // Verify the result
       status(result) shouldBe OK
       contentAsString(result) should include("Rename Institution")
+      contentAsString(result) should include("<label for=\"name\">Name</label>")
     }
 
     def postUrl(name: String) = 

@@ -1,0 +1,41 @@
+@(accounts: List[AccountWithInstitution])(implicit flash: Flash)
+
+@layout.authenticated("Accounts") {
+  <div class="page-header">
+    <h1>Accounts</h1>
+    <div class="actions">
+      <a class="button button-primary" href="@routes.AddAccountController.get()">Add account</a>
+      <a class="button button-secondary" href="@routes.AccountsController.archived()">Archived accounts</a>
+    </div>
+  </div>
+
+  @if(accounts.isEmpty) {
+    <p class="empty-state">You don't have any active accounts yet.</p>
+  } else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Institution</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(accountWithInstitution <- accounts) {
+            <tr>
+              <td>@accountWithInstitution.account.name</td>
+              <td>@accountWithInstitution.institutionName</td>
+              <td>
+                <div class="actions">
+                  <a class="button button-secondary" href="@routes.RenameAccountController.get(accountWithInstitution.account.id)">Rename</a>
+                  <a class="button button-secondary" href="@routes.AccountsController.archive(accountWithInstitution.account.id)">Archive</a>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

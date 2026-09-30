@@ -1,0 +1,34 @@
+package services
+
+import javax.inject.{Inject, Singleton}
+
+import implicits.Repository.*
+import models.{Account, AccountWithInstitution}
+import models.db.Transactor
+import persistence.AccountRepository
+
+@Singleton
+class AccountService @Inject() (implicit
+  val xa: Transactor,
+  accountRepo: AccountRepository,
+):
+  def listAccounts(userId: Long): List[AccountWithInstitution] =
+    accountRepo.list(userId).execute
+
+  def listArchivedAccounts(userId: Long): List[AccountWithInstitution] =
+    accountRepo.listArchived(userId).execute
+
+  def findById(accountId: Long, userId: Long): Option[Account] =
+    accountRepo.findById(accountId, userId).execute
+
+  def addAccount(institutionId: Long, userId: Long, name: String): Option[Long] =
+    accountRepo.insert(institutionId, userId, name).execute
+
+  def renameAccount(accountId: Long, userId: Long, newName: String): Boolean =
+    accountRepo.rename(accountId, userId, newName).execute
+
+  def archiveAccount(accountId: Long, userId: Long): Option[String] =
+    accountRepo.archive(accountId, userId).execute
+
+  def unarchiveAccount(accountId: Long, userId: Long): Option[String] =
+    accountRepo.unarchive(accountId, userId).execute

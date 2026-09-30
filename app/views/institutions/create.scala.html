@@ -11,7 +11,12 @@
 
   @form(action = routes.AddInstitutionController.post(), Symbol("class") -> "form-section") {
     @CSRF.formField
-    @inputText(institutionForm("name"), Symbol("class") -> "form-field", Symbol("maxlength") -> "300")
+    @inputText(
+      institutionForm("name"),
+      Symbol("_label") -> "Name",
+      Symbol("class") -> "form-field",
+      Symbol("maxlength") -> "300"
+    )
     <input type="submit" value="Submit">
   }
 

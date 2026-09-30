@@ -21,6 +21,7 @@ class AddInstitutionControllerSpec extends ControllerSpec with MockInstitutionSe
       // Verify the result
       status(result) shouldBe OK
       contentAsString(result) should include("Add Institution")
+      contentAsString(result) should include("<label for=\"name\">Name</label>")
     }
 
     def postUrl(name: String) = 
@@ -63,4 +64,3 @@ class AddInstitutionControllerSpec extends ControllerSpec with MockInstitutionSe
       flash(result).get("error") shouldBe Some("An institution with the name 'Existing Bank' already exists.")
     }
   }
-

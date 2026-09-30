@@ -1,0 +1,23 @@
+@import views.html.helper._
+@import forms.accounts.RenameAccountData
+@import models.Account
+@import play.api.mvc.MessagesRequestHeader
+
+@(account: Account, accountForm: Form[RenameAccountData])(implicit request: MessagesRequestHeader, flash: Flash)
+
+@layout.authenticated("Rename Account") {
+  <div class="page-header">
+    <h1>Rename Account</h1>
+  </div>
+
+  @form(action = routes.RenameAccountController.post(account.id), Symbol("class") -> "form-section") {
+    @CSRF.formField
+    @inputText(
+      accountForm("name"),
+      Symbol("_label") -> "Name",
+      Symbol("class") -> "form-field",
+      Symbol("maxlength") -> "300"
+    )
+    <input type="submit" value="Submit">
+  }
+}
