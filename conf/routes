@@ -39,6 +39,9 @@ POST    /accounts/new                   controllers.AddAccountController.post()
 GET     /accounts/:id/rename            controllers.RenameAccountController.get(id: Long)
 POST    /accounts/:id/rename            controllers.RenameAccountController.post(id: Long)
 
+# snapshots
+GET     /snapshots                      controllers.SnapshotController.list()
+
 
 # Map static resources from the /public folder to the /assets URL path
 GET     /assets/*file               controllers.Assets.versioned(path="/public", file: Asset)

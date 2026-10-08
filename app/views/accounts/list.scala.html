@@ -16,16 +16,16 @@
       <table>
         <thead>
           <tr>
-            <th>Name</th>
             <th>Institution</th>
+            <th>Name</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
           @for(accountWithInstitution <- accounts) {
             <tr>
-              <td>@accountWithInstitution.account.name</td>
               <td>@accountWithInstitution.institutionName</td>
+              <td>@accountWithInstitution.account.name</td>
               <td>
                 <div class="actions">
                   <a class="button button-secondary" href="@routes.RenameAccountController.get(accountWithInstitution.account.id)">Rename</a>

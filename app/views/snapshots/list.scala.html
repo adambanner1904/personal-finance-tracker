@@ -1,0 +1,39 @@
+@(snapshots: Seq[Snapshot])(implicit flash: Flash)
+
+@layout.authenticated("Snapshots") {
+  <div class="page-header">
+    <h1>Snapshots</h1>
+    <div class="actions">
+      <a class="button button-primary" href="#">Add snapshot</a>
+    </div>
+  </div>
+
+  @if(snapshots.isEmpty) {
+    <p class="empty-state">You don't have any snapshots yet.</p>
+  } else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(snapshot <- snapshots) {
+            <tr>
+              <td>@snapshot.date</td>
+              <td>
+                <div class="actions">
+                  <a class="button button-secondary" href="#">View</a>
+                  <a class="button button-secondary" href="#">Amend</a>
+                  <a class="button button-secondary" href="#">Delete</a>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

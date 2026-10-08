@@ -13,6 +13,7 @@ import javax.inject.{Inject, Singleton}
 class LogInController @Inject() (authService: AuthService, val mcc: MessagesControllerComponents)
     extends MessagesAbstractController(mcc)
     with Logging:
+  
   def get() = Action { implicit request: MessagesRequest[?] =>
     Ok(views.html.auth.logIn(userLogInForm))
   }
