@@ -1,0 +1,16 @@
+@import forms.snapshots.SnapshotFormData
+@import views.html.helper._
+@import play.api.mvc.MessagesRequestHeader
+
+@(snapshotForm: Form[SnapshotFormData])(implicit flash: Flash, request: MessagesRequestHeader)
+
+@layout.authenticated("Add a snapshot") {
+
+    <h1>Add a Snapshot</h1>
+
+    @form(routes.AddSnapshotController.get()) {
+        @inputDate(snapshotForm("date"), Symbol("_label") -> "Date")
+        @inputText(snapshotForm("notes"), Symbol("_label") -> "Notes")
+        <button type="submit">Create Snapshot</button>
+    }
+}

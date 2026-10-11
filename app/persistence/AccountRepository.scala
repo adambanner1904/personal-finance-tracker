@@ -1,6 +1,6 @@
 package persistence
 
-import models.{Account, AccountWithInstitution, Time}
+import models.*
 
 import javax.inject.{Inject, Singleton}
 
@@ -12,24 +12,36 @@ class AccountRepository @Inject():
 
   def list(userId: Long): ConnectionIO[List[AccountWithInstitution]] =
     sql"""
-        select a.id, a.institution_id, a.name, a.archived_at, a.created_at, a.updated_at, i.name
+        select i.name, a.*
         from accounts a
         join institutions i on i.id = a.institution_id
         where i.user_id = $userId
           and a.archived_at is null
         order by i.name, a.name
-    """.query[(Long, Long, String, Option[Time], Time, Time, String)].to[List]
+    """.query[(String, Account)].to[List]
       .map(_.map(toAccountWithInstitution))
+
+  def listWithLastestBalance(userId: Long): ConnectionIO[List[AccountWithLatestBalance]] =
+    sql"""
+        select i.name, null, a.*
+        from accounts as a
+        join institutions as i
+        on i.id = a.institution_id
+        where i.user_id = $userId
+          and a.archived_at is null
+        order by i.name, a.name
+    """.query[(String, Option[BigDecimal], Account)].to[List]
+      .map(_.map(toAccountWithLatestBalance))
 
   def listArchived(userId: Long): ConnectionIO[List[AccountWithInstitution]] =
     sql"""
-        select a.id, a.institution_id, a.name, a.archived_at, a.created_at, a.updated_at, i.name
+        select i.name, a.*
         from accounts a
         join institutions i on i.id = a.institution_id
         where i.user_id = $userId
           and a.archived_at is not null
         order by i.name, a.name
-    """.query[(Long, Long, String, Option[Time], Time, Time, String)].to[List]
+    """.query[(String, Account)].to[List]
       .map(_.map(toAccountWithInstitution))
 
   def findById(accountId: Long, userId: Long): ConnectionIO[Option[Account]] =
@@ -85,11 +97,8 @@ class AccountRepository @Inject():
         returning a.name
     """.query[String].option
 
-  private def toAccountWithInstitution(
-    row: (Long, Long, String, Option[Time], Time, Time, String)
-  ): AccountWithInstitution =
-    val (id, institutionId, name, archivedAt, createdAt, updatedAt, institutionName) = row
-    AccountWithInstitution(
-      Account(id, institutionId, name, archivedAt, createdAt, updatedAt),
-      institutionName,
-    )
+  private def toAccountWithInstitution(row: (String, Account)): AccountWithInstitution = 
+    AccountWithInstitution(row._2, row._1)
+
+  private def toAccountWithLatestBalance(row: (String, Option[BigDecimal], Account)): AccountWithLatestBalance =
+    AccountWithLatestBalance(row._3, row._1, row._2)

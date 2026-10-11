@@ -3,7 +3,7 @@ package services
 import javax.inject.{Inject, Singleton}
 
 import implicits.Repository.*
-import models.{Account, AccountWithInstitution}
+import models.*
 import models.db.Transactor
 import persistence.AccountRepository
 
@@ -17,6 +17,9 @@ class AccountService @Inject() (implicit
 
   def listArchivedAccounts(userId: Long): List[AccountWithInstitution] =
     accountRepo.listArchived(userId).execute
+
+  def listAccountsWithLatestBalance(userId: Long): List[AccountWithLatestBalance] =
+    accountRepo.listWithLastestBalance(userId).execute
 
   def findById(accountId: Long, userId: Long): Option[Account] =
     accountRepo.findById(accountId, userId).execute
