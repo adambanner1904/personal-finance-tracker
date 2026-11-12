@@ -3,9 +3,11 @@ package persistence
 import models.*
 
 import javax.inject.{Inject, Singleton}
+import java.time.LocalDate
 
 import org.typelevel.doobie.ConnectionIO
 import org.typelevel.doobie.implicits.*
+import org.typelevel.doobie.implicits.javatimedrivernative.*
 
 @Singleton
 class AccountRepository @Inject():
@@ -27,6 +29,27 @@ class AccountRepository @Inject():
         from accounts as a
         join institutions as i
         on i.id = a.institution_id
+        where i.user_id = $userId
+          and a.archived_at is null
+        order by i.name, a.name
+    """.query[(String, Option[BigDecimal], Account)].to[List]
+      .map(_.map(toAccountWithLatestBalance))
+
+  def listWithLatestBalanceBefore(userId: Long, date: LocalDate): ConnectionIO[List[AccountWithLatestBalance]] =
+    sql"""
+        select i.name, latest.balance, a.*
+        from accounts a
+        join institutions i on i.id = a.institution_id
+        left join lateral (
+          select e.balance
+          from snapshot_entries e
+          join snapshots s on s.id = e.snapshot_id
+          where e.account_id = a.id
+            and s.user_id = $userId
+            and s.snapshot_date < $date
+          order by s.snapshot_date desc
+          limit 1
+        ) latest on true
         where i.user_id = $userId
           and a.archived_at is null
         order by i.name, a.name

@@ -1,6 +1,7 @@
 package mocks
 
-import models.{Account, AccountWithInstitution}
+import models.{Account, AccountWithInstitution, AccountWithLatestBalance}
+import java.time.LocalDate
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import org.typelevel.doobie.free.connection.pure
@@ -11,6 +12,9 @@ trait MockAccountRepository extends MockitoSugar:
 
   def mockListAccounts(userId: Long, accounts: AccountWithInstitution*): Unit =
     when(mockAccountRepository.list(userId)).thenReturn(pure(accounts.toList))
+
+  def mockListAccountsWithLatestBalanceBefore(userId: Long, date: LocalDate, accounts: AccountWithLatestBalance*): Unit =
+    when(mockAccountRepository.listWithLatestBalanceBefore(userId, date)).thenReturn(pure(accounts.toList))
 
   def mockListArchivedAccounts(userId: Long, accounts: AccountWithInstitution*): Unit =
     when(mockAccountRepository.listArchived(userId)).thenReturn(pure(accounts.toList))

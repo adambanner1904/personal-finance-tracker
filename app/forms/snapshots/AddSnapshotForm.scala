@@ -14,7 +14,24 @@ object SnapshotEntryData:
 
 case class SnapshotFormData(date: LocalDate, notes: Option[String], entries: Seq[SnapshotEntryData])
 
+// Loading accepts raw amounts; numeric validation belongs to future saving.
+case class SnapshotLoadEntryData(accountId: String, balance: String)
+case class SnapshotLoadData(date: LocalDate, notes: Option[String], entries: Seq[SnapshotLoadEntryData])
+
 object AddSnapshotForm:
+  val loadSnapshotForm: Form[SnapshotLoadData] = Form(
+    mapping(
+      "date" -> localDate("yyyy-MM-dd"),
+      "notes" -> optional(text),
+      "entries" -> seq(
+        mapping(
+          "accountId" -> text,
+          "balance" -> text
+        )(SnapshotLoadEntryData.apply)(data => Some((data.accountId, data.balance)))
+      )
+    )(SnapshotLoadData.apply)(data => Some((data.date, data.notes, data.entries)))
+  )
+
   def unapply(data: SnapshotFormData): Option[(LocalDate, Option[String], Seq[SnapshotEntryData])] =
     Some((data.date, data.notes, data.entries))
 

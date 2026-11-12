@@ -3,7 +3,8 @@ package mocks
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 
-import models.{Account, AccountWithInstitution}
+import models.{Account, AccountWithInstitution, AccountWithLatestBalance}
+import java.time.LocalDate
 import services.AccountService
 
 trait MockAccountService extends MockitoSugar:
@@ -11,6 +12,9 @@ trait MockAccountService extends MockitoSugar:
 
   def mockListAccounts(userId: Long, accounts: AccountWithInstitution*): Unit =
     when(mockAccountService.listAccounts(userId)).thenReturn(accounts.toList)
+
+  def mockListAccountsWithLatestBalanceBefore(userId: Long, date: LocalDate, accounts: AccountWithLatestBalance*): Unit =
+    when(mockAccountService.listAccountsWithLatestBalanceBefore(userId, date)).thenReturn(accounts.toList)
 
   def mockListArchivedAccounts(userId: Long, accounts: AccountWithInstitution*): Unit =
     when(mockAccountService.listArchivedAccounts(userId)).thenReturn(accounts.toList)

@@ -3,11 +3,24 @@ package services
 import basespecs.ServiceSpec
 import mocks.MockAccountRepository
 import testdata.FakeAccounts
+import models.AccountWithLatestBalance
+import java.time.LocalDate
+import org.mockito.Mockito.verify
 
 class AccountServiceSpec extends ServiceSpec with MockAccountRepository with FakeAccounts:
   lazy val accountService = new AccountService(using xa, mockAccountRepository)
 
   "AccountService" should {
+    "delegate date-scoped balance reads without losing missing history" in {
+      val date = LocalDate.of(2026, 5, 10)
+      val withBalance = AccountWithLatestBalance(currentAccount, "Halifax", Some(BigDecimal("12.34")))
+      val withoutBalance = AccountWithLatestBalance(currentAccount.copy(id = 3L), "Halifax", None)
+      mockListAccountsWithLatestBalanceBefore(validUserId, date, withBalance, withoutBalance)
+
+      accountService.listAccountsWithLatestBalanceBefore(validUserId, date) shouldBe List(withBalance, withoutBalance)
+      verify(mockAccountRepository).listWithLatestBalanceBefore(validUserId, date)
+    }
+
     "delegate account reads and lifecycle operations to the repository" in {
       mockListAccounts(validUserId, currentAccountWithInstitution)
       mockListArchivedAccounts(validUserId, archivedAccountWithInstitution)

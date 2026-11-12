@@ -1,6 +1,7 @@
 package services
 
 import javax.inject.{Inject, Singleton}
+import java.time.LocalDate
 
 import implicits.Repository.*
 import models.*
@@ -20,6 +21,9 @@ class AccountService @Inject() (implicit
 
   def listAccountsWithLatestBalance(userId: Long): List[AccountWithLatestBalance] =
     accountRepo.listWithLastestBalance(userId).execute
+
+  def listAccountsWithLatestBalanceBefore(userId: Long, date: LocalDate): List[AccountWithLatestBalance] =
+    accountRepo.listWithLatestBalanceBefore(userId, date).execute
 
   def findById(accountId: Long, userId: Long): Option[Account] =
     accountRepo.findById(accountId, userId).execute

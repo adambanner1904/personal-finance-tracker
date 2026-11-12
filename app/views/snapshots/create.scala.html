@@ -1,16 +1,31 @@
-@import forms.snapshots.SnapshotFormData
 @import views.html.helper._
 @import play.api.mvc.MessagesRequestHeader
 
-@(snapshotForm: Form[SnapshotFormData])(implicit flash: Flash, request: MessagesRequestHeader)
+@(snapshotForm: Form[forms.snapshots.SnapshotLoadData], accounts: List[models.AccountWithInstitution])(implicit flash: Flash, request: MessagesRequestHeader)
 
 @layout.authenticated("Add a snapshot") {
 
     <h1>Add a Snapshot</h1>
 
-    @form(routes.AddSnapshotController.get()) {
-        @inputDate(snapshotForm("date"), Symbol("_label") -> "Date")
+    @form(routes.AddSnapshotController.load(), Symbol("novalidate") -> "novalidate") {
+        @CSRF.formField
+        @if(snapshotForm("date").hasErrors) {
+            @* A date input would hide an invalid raw date in the browser. *@
+            @inputText(snapshotForm("date"), Symbol("_label") -> "Date", Symbol("placeholder") -> "yyyy-MM-dd")
+        } else {
+            @inputDate(snapshotForm("date"), Symbol("_label") -> "Date")
+        }
         @inputText(snapshotForm("notes"), Symbol("_label") -> "Notes")
-        <button type="submit">Create Snapshot</button>
+        <button type="submit">Load balances for this date</button>
+        @for((row, index) <- accounts.zipWithIndex) {
+            <input type="hidden" name="entries[@index].accountId" value="@row.account.id">
+            @inputText(
+                snapshotForm(s"entries[$index].balance"),
+                Symbol("_label") -> s"${row.institutionName} — ${row.account.name}",
+                Symbol("inputmode") -> "decimal"
+            )
+        }
+        <p id="saving-unavailable">Saving is not implemented in this slice.</p>
+        <button type="submit" disabled aria-describedby="saving-unavailable">Create Snapshot</button>
     }
 }
