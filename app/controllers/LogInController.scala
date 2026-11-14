@@ -3,6 +3,7 @@ package controllers
 import play.api.Logging
 import play.api.mvc.*
 
+import config.AppConfig
 import forms.auth.*
 import models.errors.LoginError.*
 import services.AuthService
@@ -10,7 +11,11 @@ import services.AuthService
 import javax.inject.{Inject, Singleton}
 
 @Singleton
-class LogInController @Inject() (authService: AuthService, val mcc: MessagesControllerComponents)
+class LogInController @Inject() (
+  authService: AuthService,
+  val mcc: MessagesControllerComponents,
+  appConfig: AppConfig,
+)
     extends MessagesAbstractController(mcc)
     with Logging:
   
@@ -37,7 +42,14 @@ class LogInController @Inject() (authService: AuthService, val mcc: MessagesCont
                 .flashing("error" -> "Username or password not found")
             case Right(sessionId) =>
               Redirect(routes.HomeController.home())
-                .withCookies(Cookie("session-id", sessionId.toString)),
+                .withCookies(Cookie(
+                  name = "session-id",
+                  value = sessionId.toString,
+                  path = "/",
+                  secure = appConfig.authCookieSecure,
+                  httpOnly = true,
+                  sameSite = Some(Cookie.SameSite.Lax),
+                )),
       )
 
   }

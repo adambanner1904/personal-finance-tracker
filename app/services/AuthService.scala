@@ -1,6 +1,7 @@
 package services
 
 import config.AppConfig
+import implicits.Repository.*
 import models.*
 import models.db.Transactor
 import models.errors.*
@@ -11,9 +12,8 @@ import javax.inject.{Inject, Singleton}
 
 import scala.concurrent.duration.*
 
-import cats.effect.unsafe.implicits.global
 import org.mindrot.jbcrypt.BCrypt
-import org.typelevel.doobie.implicits.*
+import org.typelevel.doobie.ConnectionIO
 
 @Singleton
 class AuthService @Inject() (
@@ -23,34 +23,34 @@ class AuthService @Inject() (
   xa: Transactor,
 ):
   import AuthService.*
+  private given Transactor = xa
 
   def createUser(email: String, password: String): Either[SignUpError, UUID] =
-    for
-      validEmail <- EmailAddress.from(email).left.map(SignUpError.InvalidEmail(_))
-      userId     <- userRepo
-        .insert(validEmail, hash(password))
-        .transact(xa)
-        .unsafeRunSync()
-      sessionId = sessionRepo
-        .insert(userId)
-        .transact(xa)
-        .unsafeRunSync()
-    yield sessionId
+    EmailAddress.from(email).left.map(SignUpError.InvalidEmail(_)).flatMap { validEmail =>
+      val passwordHash = hash(password)
+      val signup: ConnectionIO[Either[SignUpError, UUID]] =
+        userRepo.insert(validEmail, passwordHash).flatMap {
+          case Left(error) =>
+            cats.free.Free.pure(Left(error))
+          case Right(userId) =>
+            sessionRepo.insert(userId, Time.now + appConfig.sessionTimeToLive).map(Right(_))
+        }
+      signup.execute
+    }
 
   // Can be None if not present in table
   def getSession(sessionId: UUID): Option[Session] =
-    sessionRepo.findById(sessionId).transact(xa).unsafeRunSync()
+    sessionRepo.findById(sessionId).execute
 
   def deleteSession(sessionId: UUID): Unit =
-    sessionRepo.deleteById(sessionId).transact(xa).unsafeRunSync()
+    sessionRepo.deleteById(sessionId).execute
 
   def loginUser(email: String, password: String): Either[LoginError, UUID] =
     for
       validEmail <- EmailAddress.from(email).left.map(LoginError.InvalidEmail(_))
       user       <- userRepo
         .findByEmail(validEmail)
-        .transact(xa)
-        .unsafeRunSync()
+        .execute
         .toRight(LoginError.InvalidCredentials)
       _ <- Either.cond(
         passwordsMatch(password, user.passwordHash),
@@ -58,14 +58,16 @@ class AuthService @Inject() (
         LoginError.InvalidCredentials,
       )
       sessionId = sessionRepo
-        .insert(user.id)
-        .transact(xa)
-        .unsafeRunSync()
+        .insert(user.id, Time.now + appConfig.sessionTimeToLive)
+        .execute
     yield sessionId
 
   def keepAlive(session: Session): Unit =
     if session.expiresAt - Time.now <= 5.minutes
-    then sessionRepo.updateExpiryTime(session.sessionId)(Time.now + appConfig.sessionTimeToLive)
+    then
+      sessionRepo
+        .updateExpiryTime(session.sessionId)(Time.now + appConfig.sessionTimeToLive)
+        .execute
 
 object AuthService:
 

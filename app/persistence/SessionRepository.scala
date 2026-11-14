@@ -4,18 +4,16 @@ import models.*
 
 import java.util.UUID
 
-import scala.concurrent.duration.DurationInt
-
 import org.typelevel.doobie.ConnectionIO
 import org.typelevel.doobie.implicits.*
 import org.typelevel.doobie.postgres.implicits.*
 
 @javax.inject.Singleton
 class SessionRepository:
-  def insert(userId: Long): ConnectionIO[UUID] =
+  def insert(userId: Long, expiresAt: Time): ConnectionIO[UUID] =
     sql"""
         insert into user_sessions (user_id, expires_at) 
-        values ($userId, ${Time.now + 30.minutes})
+        values ($userId, $expiresAt)
         returning session_id
     """
       .query[UUID]

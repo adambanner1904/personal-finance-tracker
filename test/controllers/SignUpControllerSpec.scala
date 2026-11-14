@@ -12,7 +12,7 @@ import mocks.MockAuthService
 class SignUpControllerSpec extends ControllerSpec with MockAuthService:
 
   "SignUpController" should:
-    val controller = new SignUpController(mockAuthService, mcc)
+    val controller = new SignUpController(mockAuthService, mcc, inject[config.AppConfig])
     val getRequest = FakeRequest(GET, "/auth/sign-up").withCSRFToken
     def postRequest(email: String, pw: String = "password", cpw: String = "password") =
       FakeRequest(POST, "/auth/sign-up")
@@ -65,4 +65,22 @@ class SignUpControllerSpec extends ControllerSpec with MockAuthService:
       redirectLocation(result) shouldBe Some(routes.HomeController.home().url)
       flash(result).get("success") shouldBe Some("User account has been created.")
       cookies(result).get("session-id").map(_.value) shouldBe Some(sessionId.toString)
+    }
+
+    Seq(false, true).foreach { secure =>
+      s"set explicit authentication cookie attributes when secure=$secure" in {
+        val appConfig = new config.AppConfig(play.api.Configuration("play.http.session.secure" -> secure))
+        val configuredController = new SignUpController(mockAuthService, mcc, appConfig)
+        val sessionId = java.util.UUID.randomUUID()
+        mockCreateUser("cookie@example.com")(Right(sessionId))
+
+        val result = configuredController.submit()(postRequest("cookie@example.com"))
+        val cookie = cookies(result).get("session-id").value
+        cookie.value shouldBe sessionId.toString
+        cookie.path shouldBe "/"
+        cookie.secure shouldBe secure
+        cookie.httpOnly shouldBe true
+        cookie.sameSite shouldBe Some(play.api.mvc.Cookie.SameSite.Lax)
+        cookie.maxAge shouldBe None
+      }
     }

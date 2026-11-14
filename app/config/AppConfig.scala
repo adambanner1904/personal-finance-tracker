@@ -1,9 +1,11 @@
 package config
 
 import javax.inject.{Inject, Singleton}
+import play.api.Configuration
 
 import scala.concurrent.duration.*
 
 @Singleton
-class AppConfig @Inject() ():
-  lazy val sessionTimeToLive: FiniteDuration = 30.minutes
+class AppConfig @Inject() (configuration: Configuration):
+  lazy val sessionTimeToLive: FiniteDuration = configuration.get[FiniteDuration]("auth.session.timeToLive")
+  lazy val authCookieSecure: Boolean = configuration.get[Boolean]("play.http.session.secure")

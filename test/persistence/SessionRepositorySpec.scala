@@ -5,6 +5,7 @@ import models.*
 
 import java.time.Instant
 import java.util.UUID
+import scala.concurrent.duration.*
 
 import basespecs.DbSpec
 
@@ -13,13 +14,21 @@ class SessionRepositorySpec extends DbSpec:
   lazy val sessionRepo: SessionRepository = inject[SessionRepository]
 
   private def makeSession(id: Long): UUID =
-    sessionRepo.insert(id).execute
+    sessionRepo.insert(id, Time.now + 30.minutes).execute
 
   "SessionRepository" should:
     "create a session" in {
       val userId    = insertTestUser()
       val sessionId = makeSession(userId)
       sessionId shouldBe a[UUID]
+    }
+
+    "persist an explicitly supplied expiry" in {
+      val userId = insertTestUser()
+      val expiresAt = Time.unsafeFrom(Instant.parse("2030-01-02T03:04:05Z"))
+      val sessionId = sessionRepo.insert(userId, expiresAt).execute
+
+      sessionRepo.findById(sessionId).execute.value.expiresAt shouldBe expiresAt
     }
 
     "get a session" in {

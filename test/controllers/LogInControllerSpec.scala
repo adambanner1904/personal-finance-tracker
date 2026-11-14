@@ -11,7 +11,7 @@ import mocks.MockAuthService
 
 class LogInControllerSpec extends ControllerSpec with MockAuthService:
 
-  val controller = new LogInController(mockAuthService, mcc)
+  val controller = new LogInController(mockAuthService, mcc, inject[config.AppConfig])
   val getRequest = FakeRequest(routes.LogInController.get()).withCSRFToken
 
   def postRequest(email: String, pw: String = "password") =
@@ -63,4 +63,22 @@ class LogInControllerSpec extends ControllerSpec with MockAuthService:
       status(result) shouldBe SEE_OTHER
       redirectLocation(result) shouldBe Some(routes.HomeController.home().url)
       cookies(result).get("session-id").map(_.value) shouldBe Some(sessionId.toString)
+    }
+
+    Seq(false, true).foreach { secure =>
+      s"set explicit authentication cookie attributes when secure=$secure" in {
+        val appConfig = new config.AppConfig(play.api.Configuration("play.http.session.secure" -> secure))
+        val configuredController = new LogInController(mockAuthService, mcc, appConfig)
+        val sessionId = java.util.UUID.randomUUID()
+        mockLoginUser("cookie@example.com", "password")(Right(sessionId))
+
+        val result = configuredController.submit()(postRequest("cookie@example.com"))
+        val cookie = cookies(result).get("session-id").value
+        cookie.value shouldBe sessionId.toString
+        cookie.path shouldBe "/"
+        cookie.secure shouldBe secure
+        cookie.httpOnly shouldBe true
+        cookie.sameSite shouldBe Some(play.api.mvc.Cookie.SameSite.Lax)
+        cookie.maxAge shouldBe None
+      }
     }

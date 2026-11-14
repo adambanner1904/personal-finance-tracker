@@ -3,13 +3,18 @@ package controllers
 import play.api.*
 import play.api.mvc.*
 
+import config.AppConfig
 import forms.auth.*
 import models.errors.*
 import services.AuthService
 
 import javax.inject.*
 
-class SignUpController @Inject() (authService: AuthService, val mcc: MessagesControllerComponents)
+class SignUpController @Inject() (
+  authService: AuthService,
+  val mcc: MessagesControllerComponents,
+  appConfig: AppConfig,
+)
     extends MessagesAbstractController(mcc)
     with Logging:
 
@@ -37,7 +42,14 @@ class SignUpController @Inject() (authService: AuthService, val mcc: MessagesCon
                 .flashing("error" -> "That email already has an account, please log in instead")
             case Right(sessionId) =>
               Redirect(routes.HomeController.home())
-                .withCookies(Cookie("session-id", sessionId.toString))
+                .withCookies(Cookie(
+                  name = "session-id",
+                  value = sessionId.toString,
+                  path = "/",
+                  secure = appConfig.authCookieSecure,
+                  httpOnly = true,
+                  sameSite = Some(Cookie.SameSite.Lax),
+                ))
                 .flashing("success" -> s"User account has been created."),
       )
   }
