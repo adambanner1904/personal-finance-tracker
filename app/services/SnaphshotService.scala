@@ -1,14 +1,17 @@
 package services
 
+import forms.snapshots.SnapshotFormData
+import implicits.Repository.*
+import models.SnapshotCreationResult
 import models.db.Transactor
-import persistence.AccountRepository
+import persistence.SnapshotRepository
 
 import javax.inject.{Inject, Singleton}
 
 @Singleton
-class SnapshotService @Inject() (
+class SnapshotService @Inject() (implicit
   val xa: Transactor,
-  accountRepo: AccountRepository,
-)
-
-  
+  snapshotRepo: SnapshotRepository,
+):
+  def create(userId: Long, data: SnapshotFormData): SnapshotCreationResult =
+    snapshotRepo.create(userId, data).execute

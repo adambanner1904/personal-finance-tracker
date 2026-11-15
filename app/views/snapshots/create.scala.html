@@ -7,16 +7,19 @@
 
     <h1>Add a Snapshot</h1>
 
-    @form(routes.AddSnapshotController.load(), Symbol("novalidate") -> "novalidate") {
+    @form(routes.AddSnapshotController.post(), Symbol("novalidate") -> "novalidate") {
         @CSRF.formField
-        @if(snapshotForm("date").hasErrors) {
-            @* A date input would hide an invalid raw date in the browser. *@
+        @for(error <- snapshotForm.globalErrors) {
+            <p class="error" role="alert">@request.messages(error.message, error.args*)</p>
+        }
+        @if(snapshotForm("date").hasErrors && snapshotForm("date").value.exists(value => value.nonEmpty && scala.util.Try(java.time.LocalDate.parse(value)).isFailure)) {
+            @* Only malformed, non-empty dates need text rendering to preserve their raw value. *@
             @inputText(snapshotForm("date"), Symbol("_label") -> "Date", Symbol("placeholder") -> "yyyy-MM-dd")
         } else {
             @inputDate(snapshotForm("date"), Symbol("_label") -> "Date")
         }
         @inputText(snapshotForm("notes"), Symbol("_label") -> "Notes")
-        <button type="submit">Load balances for this date</button>
+        <button type="submit" formaction="@routes.AddSnapshotController.load()">Load balances for this date</button>
         @for((row, index) <- accounts.zipWithIndex) {
             <input type="hidden" name="entries[@index].accountId" value="@row.account.id">
             @inputText(
@@ -25,7 +28,11 @@
                 Symbol("inputmode") -> "decimal"
             )
         }
-        <p id="saving-unavailable">Saving is not implemented in this slice.</p>
-        <button type="submit" disabled aria-describedby="saving-unavailable">Create Snapshot</button>
+        @if(accounts.isEmpty) {
+            <p id="no-active-accounts">An active account is required to create a snapshot.</p>
+            <button type="submit" disabled aria-describedby="no-active-accounts">Create Snapshot</button>
+        } else {
+            <button type="submit">Create Snapshot</button>
+        }
     }
 }

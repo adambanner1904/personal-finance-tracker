@@ -43,6 +43,7 @@ POST    /accounts/:id/rename            controllers.RenameAccountController.post
 GET     /snapshots                      controllers.SnapshotController.list()
 
 GET     /snapshots/new                  controllers.AddSnapshotController.get()
+POST    /snapshots/new                  controllers.AddSnapshotController.post()
 POST    /snapshots/new/load             controllers.AddSnapshotController.load()
 
 

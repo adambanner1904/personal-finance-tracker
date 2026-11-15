@@ -1,0 +1,181 @@
+package persistence
+
+import basespecs.DbSpec
+import cats.syntax.all.*
+import forms.snapshots.{SnapshotEntryData, SnapshotFormData}
+import implicits.Repository.*
+import models.SnapshotCreationResult.*
+import org.typelevel.doobie.implicits.*
+import org.typelevel.doobie.implicits.javatimedrivernative.*
+import org.typelevel.doobie.free.connection as FC
+
+import java.time.LocalDate
+import java.util.concurrent.{CountDownLatch, TimeUnit}
+import scala.concurrent.{Await, Future}
+import scala.concurrent.duration.*
+
+class SnapshotRepositorySpec extends DbSpec:
+  private lazy val repo            = inject[SnapshotRepository]
+  private lazy val accountRepo     = inject[AccountRepository]
+  private lazy val institutionRepo = inject[InstitutionRepository]
+  private val date                 = LocalDate.of(2026, 5, 10)
+
+  private def setup(): (Long, Long, Long) =
+    val userId        = insertTestUser()
+    val institutionId = institutionRepo.insert("Bank", userId).execute.value
+    val first         = accountRepo.insert(institutionId, userId, "First").execute.value
+    val second        = accountRepo.insert(institutionId, userId, "Second").execute.value
+    (userId, first, second)
+
+  private def data(first: Long, second: Long) = SnapshotFormData(
+    date,
+    Some("Saved notes"),
+    Seq(
+      SnapshotEntryData(first, BigDecimal("-12.34")),
+      SnapshotEntryData(second, BigDecimal("0")),
+    ),
+  )
+
+  private def snapshotCount = sql"select count(*) from snapshots".query[Long].unique.execute
+  private def entryCount    = sql"select count(*) from snapshot_entries".query[Long].unique.execute
+
+  "SnapshotRepository" should {
+    "persist the date, optional notes and every precise account balance" in {
+      val (userId, first, second) = setup()
+      val Saved(id)               = repo.create(userId, data(first, second)).execute: @unchecked
+      sql"select user_id, snapshot_date, notes from snapshots where id = $id"
+        .query[(Long, LocalDate, Option[String])]
+        .unique
+        .execute shouldBe ((userId, date, Some("Saved notes")))
+      sql"select account_id, balance from snapshot_entries where snapshot_id = $id order by account_id"
+        .query[(Long, BigDecimal)]
+        .to[List]
+        .execute shouldBe List(first -> BigDecimal("-12.34"), second -> BigDecimal("0"))
+    }
+
+    "reject a duplicate date without modifying existing values, while permitting another user on that date" in {
+      val (userId, first, second) = setup()
+      repo.create(userId, data(first, second)).execute shouldBe a[Saved]
+      repo
+        .create(userId, data(first, second).copy(notes = Some("Replacement")))
+        .execute shouldBe DuplicateDate
+      snapshotCount shouldBe 1L
+      entryCount shouldBe 2L
+      sql"select notes from snapshots".query[Option[String]].unique.execute shouldBe Some(
+        "Saved notes",
+      )
+
+      val otherUser    = insertTestUser("other@example.com")
+      val institution  = institutionRepo.insert("Other bank", otherUser).execute.value
+      val otherAccount = accountRepo.insert(institution, otherUser, "Other account").execute.value
+      repo
+        .create(
+          otherUser,
+          SnapshotFormData(date, None, Seq(SnapshotEntryData(otherAccount, BigDecimal("1.23")))),
+        )
+        .execute shouldBe a[Saved]
+      snapshotCount shouldBe 2L
+    }
+
+    "reject missing, duplicate, unknown, archived and foreign accounts without writing anything" in {
+      val (userId, first, second) = setup()
+      val otherUser               = insertTestUser("other@example.com")
+      val institution             = institutionRepo.insert("Other bank", otherUser).execute.value
+      val foreign = accountRepo.insert(institution, otherUser, "Foreign account").execute.value
+      val ownedInstitution = accountRepo.findById(first, userId).execute.value.institutionId
+      val archived = accountRepo.insert(ownedInstitution, userId, "Archived account").execute.value
+      accountRepo.archive(archived, userId).execute
+      val original   = data(first, second)
+      val badEntries = List(
+        original.entries.take(1),
+        original.entries :+ original.entries.head,
+        original.entries :+ SnapshotEntryData(9999999L, BigDecimal("1")),
+        original.entries :+ SnapshotEntryData(foreign, BigDecimal("1")),
+        original.entries :+ SnapshotEntryData(archived, BigDecimal("1")),
+      )
+      for entries <- badEntries do
+        repo.create(userId, original.copy(entries = entries)).execute shouldBe a[AccountsChanged]
+      snapshotCount shouldBe 0L
+      entryCount shouldBe 0L
+    }
+
+    "require review when accounts are added or archived after the form was opened" in {
+      val (userId, first, second) = setup()
+      val original                = data(first, second)
+      val institution             = accountRepo.findById(first, userId).execute.value.institutionId
+      val added  = accountRepo.insert(institution, userId, "New account").execute.value
+      val result = repo.create(userId, original).execute
+      result shouldBe a[AccountsChanged]
+      result.asInstanceOf[AccountsChanged].accounts.map(_.account.id) should contain(added)
+      accountRepo.archive(added, userId).execute
+      accountRepo.archive(second, userId).execute
+      val changed = repo.create(userId, original).execute.asInstanceOf[AccountsChanged]
+      changed.accounts.map(_.account.id) shouldBe List(first)
+      snapshotCount shouldBe 0L
+    }
+
+    "block snapshots without active accounts" in {
+      val userId = insertTestUser()
+      repo.create(userId, SnapshotFormData(date, None, Seq.empty)).execute shouldBe NoActiveAccounts
+      snapshotCount shouldBe 0L
+    }
+
+    "roll back the snapshot and earlier entries when a later entry insert fails" in {
+      val (userId, first, second) = setup()
+      val invalid                 = data(first, second).copy(entries =
+        Seq(
+          SnapshotEntryData(first, BigDecimal("12.34")),
+          SnapshotEntryData(second, BigDecimal("1000000000000")),
+        ),
+      )
+      // Deliberately bypass HTTP validation to force a failure after the first entry insert.
+      val result = scala.util.Try(repo.create(userId, invalid).execute)
+      result.isFailure shouldBe true
+      snapshotCount shouldBe 0L
+      entryCount shouldBe 0L
+    }
+
+    "allow only one winner for competing saves on the same user and date" in {
+      val (userId, first, second) = setup()
+      val results                 = Await.result(
+        Future.sequence(List.fill(2)(Future(repo.create(userId, data(first, second)).execute))),
+        15.seconds,
+      )
+      results.count(_.isInstanceOf[Saved]) shouldBe 1
+      results.count(_ == DuplicateDate) shouldBe 1
+      snapshotCount shouldBe 1L
+      entryCount shouldBe 2L
+    }
+
+    "hold account eligibility stable until snapshot commit" in {
+      val (userId, first, second) = setup()
+      val institution             = accountRepo.findById(first, userId).execute.value.institutionId
+      val ready                   = new CountDownLatch(1)
+      val release                 = new CountDownLatch(1)
+      val saving                  = Future {
+        (for
+          result <- repo.create(userId, data(first, second))
+          _      <- FC.delay {
+            ready.countDown()
+            if !release.await(10, TimeUnit.SECONDS) then
+              throw new IllegalStateException("Timed out waiting for test release")
+          }
+        yield result).execute
+      }
+      try
+        ready.await(10, TimeUnit.SECONDS) shouldBe true
+        val mutations = List(
+          accountRepo.archive(first, userId).void,
+          accountRepo.insert(institution, userId, "Concurrent new account").void,
+        )
+        for mutation <- mutations do
+          val blocked =
+            scala.util.Try((sql"SET LOCAL lock_timeout = '200ms'".update.run *> mutation).execute)
+          blocked.isFailure shouldBe true
+          blocked.failed.get.asInstanceOf[java.sql.SQLException].getSQLState shouldBe "55P03"
+      finally release.countDown()
+      Await.result(saving, 15.seconds) shouldBe a[Saved]
+      entryCount shouldBe 2L
+      accountRepo.archive(first, userId).execute shouldBe Some("First")
+    }
+  }
