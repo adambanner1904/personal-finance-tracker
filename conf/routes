@@ -40,7 +40,7 @@ GET     /accounts/:id/rename            controllers.RenameAccountController.get(
 POST    /accounts/:id/rename            controllers.RenameAccountController.post(id: Long)
 
 # snapshots
-GET     /snapshots                      controllers.SnapshotController.list()
+GET     /snapshots                      controllers.SnapshotController.list(page: Option[String] ?= None)
 
 GET     /snapshots/new                  controllers.AddSnapshotController.get()
 POST    /snapshots/new                  controllers.AddSnapshotController.post()

@@ -2,7 +2,7 @@ package persistence
 
 import cats.syntax.all.*
 import forms.snapshots.SnapshotFormData
-import models.SnapshotCreationResult
+import models.{SnapshotCreationResult, SnapshotPage, SnapshotSummary}
 import models.SnapshotCreationResult.*
 import org.typelevel.doobie.ConnectionIO
 import org.typelevel.doobie.implicits.*
@@ -12,6 +12,25 @@ import javax.inject.{Inject, Singleton}
 
 @Singleton
 class SnapshotRepository @Inject() (accountRepo: AccountRepository):
+
+  // Include one extra snapshot so callers can determine whether another page exists.
+  def listPage(userId: Long, page: Int): ConnectionIO[List[SnapshotSummary]] =
+    val offset = (page.toLong - 1L) * SnapshotPage.pageSize
+    val limit  = SnapshotPage.pageSize + 1
+    sql"""
+      with selected_snapshots as (
+        select id, snapshot_date
+        from snapshots
+        where user_id = $userId
+        order by snapshot_date desc
+        limit $limit offset $offset
+      )
+      select s.snapshot_date, sum(e.balance)
+      from selected_snapshots s
+      join snapshot_entries e on e.snapshot_id = s.id
+      group by s.id, s.snapshot_date
+      order by s.snapshot_date desc
+    """.query[SnapshotSummary].to[List]
 
   def create(userId: Long, data: SnapshotFormData): ConnectionIO[SnapshotCreationResult] =
     for

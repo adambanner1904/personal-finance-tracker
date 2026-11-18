@@ -18,9 +18,4 @@ object Category:
     case "LongTermSavings" => Some(Category.LongTermSavings)
     case _ => None
 
-  def toString(category: Category): String = category match
-    case Category.SpendingMoney => "SpendingMoney"
-    case Category.FreeLiquidCapital => "FreeLiquidCapital"
-    case Category.LongTermSavings => "LongTermSavings"
-
-  given Meta[Category] = Meta[String].imap(fromString(_).get)(toString)
+  given Meta[Category] = Meta[String].imap(fromString(_).get)(_.label)

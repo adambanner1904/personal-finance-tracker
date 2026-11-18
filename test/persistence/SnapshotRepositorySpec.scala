@@ -5,6 +5,7 @@ import cats.syntax.all.*
 import forms.snapshots.{SnapshotEntryData, SnapshotFormData}
 import implicits.Repository.*
 import models.SnapshotCreationResult.*
+import models.SnapshotSummary
 import org.typelevel.doobie.implicits.*
 import org.typelevel.doobie.implicits.javatimedrivernative.*
 import org.typelevel.doobie.free.connection as FC
@@ -40,6 +41,64 @@ class SnapshotRepositorySpec extends DbSpec:
   private def entryCount    = sql"select count(*) from snapshot_entries".query[Long].unique.execute
 
   "SnapshotRepository" should {
+    "sum saved balances precisely and retain archived account and institution history" in {
+      val (userId, first, second) = setup()
+      repo.create(userId, data(first, second)).execute shouldBe a[Saved]
+      repo
+        .create(
+          userId,
+          data(first, second).copy(
+            date = date.minusDays(1),
+            entries = Seq(
+              SnapshotEntryData(first, BigDecimal("12.34")),
+              SnapshotEntryData(second, BigDecimal("-12.34")),
+            ),
+          ),
+        )
+        .execute shouldBe a[Saved]
+      val institution = accountRepo.findById(first, userId).execute.value.institutionId
+      accountRepo.archive(first, userId).execute
+      accountRepo.archive(second, userId).execute
+      inject[InstitutionRepository].archive(institution, userId).execute
+
+      repo.listPage(userId, 1).execute shouldBe List(
+        SnapshotSummary(date, BigDecimal("-12.34")),
+        SnapshotSummary(date.minusDays(1), BigDecimal("0.00")),
+      )
+    }
+
+    "page snapshots before aggregating their entries and isolate the owner" in {
+      val (userId, first, second) = setup()
+      for i <- (0 until 41).reverse do
+        repo
+          .create(userId, data(first, second).copy(date = date.minusDays(i.toLong)))
+          .execute shouldBe a[Saved]
+      val otherUser = insertTestUser("list-other@example.com")
+      val bank      = inject[InstitutionRepository].insert("Other", otherUser).execute.value
+      val account   = accountRepo.insert(bank, otherUser, "Other").execute.value
+      repo
+        .create(
+          otherUser,
+          SnapshotFormData(
+            date.plusDays(1),
+            None,
+            Seq(SnapshotEntryData(account, BigDecimal("999.99"))),
+          ),
+        )
+        .execute shouldBe a[Saved]
+
+      val firstPage = repo.listPage(userId, 1).execute
+      firstPage.map(_.date) shouldBe (0 to 20).map(i => date.minusDays(i.toLong)).toList
+      firstPage.map(_.total).distinct shouldBe List(BigDecimal("-12.34"))
+      repo.listPage(userId, 2).execute.map(_.date) shouldBe
+        (20 to 40).map(i => date.minusDays(i.toLong)).toList
+      repo.listPage(userId, 3).execute.map(_.date) shouldBe List(date.minusDays(40))
+      repo.listPage(userId, 4).execute shouldBe empty
+      repo.listPage(userId, Int.MaxValue).execute shouldBe empty
+      repo.listPage(otherUser, 1).execute shouldBe
+        List(SnapshotSummary(date.plusDays(1), BigDecimal("999.99")))
+    }
+
     "persist the date, optional notes and every precise account balance" in {
       val (userId, first, second) = setup()
       val Saved(id)               = repo.create(userId, data(first, second)).execute: @unchecked

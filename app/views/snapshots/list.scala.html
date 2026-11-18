@@ -1,4 +1,4 @@
-@(snapshots: Seq[Snapshot])(implicit flash: Flash)
+@(snapshots: SnapshotPage)(implicit flash: Flash)
 
 @layout.authenticated("Snapshots") {
   <div class="page-header">
@@ -8,7 +8,7 @@
     </div>
   </div>
 
-  @if(snapshots.isEmpty) {
+  @if(snapshots.rows.isEmpty) {
     <p class="empty-state">You don't have any snapshots yet.</p>
   } else {
     <div class="table-wrap">
@@ -16,24 +16,28 @@
         <thead>
           <tr>
             <th>Date</th>
-            <th>Actions</th>
+            <th>Total</th>
           </tr>
         </thead>
         <tbody>
-          @for(snapshot <- snapshots) {
+          @for(snapshot <- snapshots.rows) {
             <tr>
               <td>@snapshot.date</td>
-              <td>
-                <div class="actions">
-                  <a class="button button-secondary" href="#">View</a>
-                  <a class="button button-secondary" href="#">Amend</a>
-                  <a class="button button-secondary" href="#">Delete</a>
-                </div>
-              </td>
+              <td>@snapshot.total.setScale(2).bigDecimal.toPlainString</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+    @if(snapshots.hasPrevious || snapshots.hasNext) {
+      <nav class="actions" aria-label="Snapshot pages">
+        @if(snapshots.hasPrevious) {
+          <a class="button button-secondary" href="@routes.SnapshotController.list(Some((snapshots.page - 1).toString))">Previous</a>
+        }
+        @if(snapshots.hasNext) {
+          <a class="button button-secondary" href="@routes.SnapshotController.list(Some((snapshots.page + 1).toString))">Next</a>
+        }
+      </nav>
+    }
   }
 }
