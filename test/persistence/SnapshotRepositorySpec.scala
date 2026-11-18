@@ -41,6 +41,43 @@ class SnapshotRepositorySpec extends DbSpec:
   private def entryCount    = sql"select count(*) from snapshot_entries".query[Long].unique.execute
 
   "SnapshotRepository" should {
+    "read and edit owned archived history without changing its recorded accounts" in {
+      val (userId, first, second) = setup()
+      val Saved(id)               = repo.create(userId, data(first, second)).execute: @unchecked
+      accountRepo.archive(first, userId).execute
+      val original = repo.findById(id, userId).execute.value
+      original.entries.map(_.accountId) shouldBe List(first, second)
+      original.entries.map(_.accountName) shouldBe List("First", "Second")
+      val changed = data(first, second).copy(date = date.minusDays(1), notes = None)
+      repo.update(id, userId, changed).execute shouldBe models.SnapshotUpdateResult.Saved
+      val stored = repo.findById(id, userId).execute.value
+      stored.snapshot.date shouldBe date.minusDays(1)
+      stored.snapshot.notes shouldBe None
+      stored.entries.map(_.accountId) shouldBe original.entries.map(_.accountId)
+      repo.findById(id, userId + 100).execute shouldBe None
+      repo.update(id, userId + 100, changed).execute shouldBe models.SnapshotUpdateResult.NotFound
+      repo.delete(id, userId + 100).execute shouldBe false
+      repo.delete(id, userId).execute shouldBe true
+      repo.findById(id, userId).execute shouldBe None
+      entryCount shouldBe 0L
+    }
+
+    "roll back metadata and earlier balance updates when a later update fails" in {
+      val (userId, first, second) = setup()
+      val Saved(id)               = repo.create(userId, data(first, second)).execute: @unchecked
+      val original                = repo.findById(id, userId).execute.value
+      val invalid                 = data(first, second).copy(
+        date = date.minusDays(1),
+        notes = Some("Must roll back"),
+        entries = Seq(
+          SnapshotEntryData(first, BigDecimal(5)),
+          SnapshotEntryData(second, BigDecimal("1000000000000")),
+        ),
+      )
+      scala.util.Try(repo.update(id, userId, invalid).execute).isFailure shouldBe true
+      repo.findById(id, userId).execute.value shouldBe original
+    }
+
     "sum saved balances precisely and retain archived account and institution history" in {
       val (userId, first, second) = setup()
       repo.create(userId, data(first, second)).execute shouldBe a[Saved]
@@ -62,8 +99,8 @@ class SnapshotRepositorySpec extends DbSpec:
       inject[InstitutionRepository].archive(institution, userId).execute
 
       repo.listPage(userId, 1).execute shouldBe List(
-        SnapshotSummary(date, BigDecimal("-12.34")),
-        SnapshotSummary(date.minusDays(1), BigDecimal("0.00")),
+        SnapshotSummary(1L, date, BigDecimal("-12.34")),
+        SnapshotSummary(2L, date.minusDays(1), BigDecimal("0.00")),
       )
     }
 
@@ -96,7 +133,7 @@ class SnapshotRepositorySpec extends DbSpec:
       repo.listPage(userId, 4).execute shouldBe empty
       repo.listPage(userId, Int.MaxValue).execute shouldBe empty
       repo.listPage(otherUser, 1).execute shouldBe
-        List(SnapshotSummary(date.plusDays(1), BigDecimal("999.99")))
+        List(SnapshotSummary(42L, date.plusDays(1), BigDecimal("999.99")))
     }
 
     "persist the date, optional notes and every precise account balance" in {

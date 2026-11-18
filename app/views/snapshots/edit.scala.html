@@ -1,0 +1,30 @@
+@import views.html.helper._
+@import play.api.mvc.MessagesRequestHeader
+
+@(detail: models.SnapshotDetail, snapshotForm: Form[forms.snapshots.SnapshotFormData])(implicit flash: Flash, request: MessagesRequestHeader)
+
+@layout.authenticated("Edit snapshot") {
+  <h1>Edit snapshot: @detail.snapshot.date</h1>
+  @form(routes.SnapshotController.save(detail.snapshot.id), Symbol("novalidate") -> "novalidate") {
+    @CSRF.formField
+    @for(error <- snapshotForm.globalErrors) {
+      <p class="error" role="alert">@request.messages(error.message, error.args*)</p>
+    }
+    @if(snapshotForm("date").hasErrors && snapshotForm("date").value.exists(value => value.nonEmpty && scala.util.Try(java.time.LocalDate.parse(value)).isFailure)) {
+      @inputText(snapshotForm("date"), Symbol("_label") -> "Date", Symbol("placeholder") -> "yyyy-MM-dd")
+    } else {
+      @inputDate(snapshotForm("date"), Symbol("_label") -> "Date")
+    }
+    @inputText(snapshotForm("notes"), Symbol("_label") -> "Notes")
+    @for((entry, index) <- detail.entries.zipWithIndex) {
+      <input type="hidden" name="entries[@index].accountId" value="@entry.accountId">
+      @inputText(
+        snapshotForm(s"entries[$index].balance"),
+        Symbol("_label") -> s"${entry.institutionName} — ${entry.accountName}",
+        Symbol("inputmode") -> "decimal"
+      )
+    }
+    <button type="submit">Save changes</button>
+    <a href="@routes.SnapshotController.detail(detail.snapshot.id)">Cancel</a>
+  }
+}

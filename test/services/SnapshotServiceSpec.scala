@@ -21,9 +21,26 @@ class SnapshotServiceSpec extends ServiceSpec:
   )
 
   "SnapshotService" should {
+    "execute detail, update and deletion operations with the owner boundary" in {
+      when(repo.findById(42L, validUserId)).thenReturn(None.pure[ConnectionIO])
+      service.findById(42L, validUserId) shouldBe None
+      for outcome <- List(
+          models.SnapshotUpdateResult.Saved,
+          models.SnapshotUpdateResult.NotFound,
+          models.SnapshotUpdateResult.InvalidEntries,
+        )
+      do
+        when(repo.update(42L, validUserId, data)).thenReturn(outcome.pure[ConnectionIO])
+        service.update(42L, validUserId, data) shouldBe outcome
+      when(repo.delete(42L, validUserId)).thenReturn(true.pure[ConnectionIO])
+      service.delete(42L, validUserId) shouldBe true
+      verify(repo).findById(42L, validUserId)
+      verify(repo).delete(42L, validUserId)
+    }
+
     "return twenty rows and use the extra row to detect another page" in {
       val rows = (0 to 20).map { i =>
-        SnapshotSummary(data.date.minusDays(i.toLong), BigDecimal(i))
+        SnapshotSummary(i.toLong + 1, data.date.minusDays(i.toLong), BigDecimal(i))
       }.toList
       when(repo.listPage(validUserId, 2)).thenReturn(rows.pure[ConnectionIO])
 
@@ -35,14 +52,14 @@ class SnapshotServiceSpec extends ServiceSpec:
     }
 
     "keep a full final page without a next link" in {
-      val rows = List.fill(20)(SnapshotSummary(data.date, BigDecimal(0)))
+      val rows = List.fill(20)(SnapshotSummary(1L, data.date, BigDecimal(0)))
       when(repo.listPage(validUserId, 1)).thenReturn(rows.pure[ConnectionIO])
       service.list(validUserId, 1) shouldBe SnapshotPage(rows, 1, false)
       service.list(validUserId, 1).hasPrevious shouldBe false
     }
 
     "fall back to the first page when a later page is empty" in {
-      val rows = List(SnapshotSummary(data.date, BigDecimal("12.34")))
+      val rows = List(SnapshotSummary(1L, data.date, BigDecimal("12.34")))
       when(repo.listPage(validUserId, 99))
         .thenReturn(List.empty[SnapshotSummary].pure[ConnectionIO])
       when(repo.listPage(validUserId, 1)).thenReturn(rows.pure[ConnectionIO])

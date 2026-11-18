@@ -11,7 +11,7 @@ import java.time.LocalDate
 class SnapshotControllerSpec extends ControllerSpec with MockSnapshotService:
   private val controller = new SnapshotController(fakeUserAction, mockSnapshotService, mcc)
   private val date       = LocalDate.of(2026, 5, 10)
-  private val rows       = List(SnapshotSummary(date, BigDecimal("-12.30")))
+  private val rows       = List(SnapshotSummary(1L, date, BigDecimal("-12.30")))
 
   "SnapshotController" should {
     "normalize missing and invalid page inputs to the first page" in {
@@ -39,6 +39,7 @@ class SnapshotControllerSpec extends ControllerSpec with MockSnapshotService:
       html should include(date.toString)
       html should include("-12.30")
       html should include("<th>Total</th>")
+      html should include(s"href=\"${routes.SnapshotController.detail(1L).url}\"")
       html should include(s"href=\"${routes.SnapshotController.list(Some("1")).url}\"")
       html should include(s"href=\"${routes.SnapshotController.list(Some("3")).url}\"")
       html should include(s"href=\"${routes.AddSnapshotController.get().url}\"")

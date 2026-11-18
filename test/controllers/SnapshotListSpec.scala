@@ -52,7 +52,7 @@ class SnapshotListSpec extends DbSpec:
     contentAsString(result)
 
   private def rows(html: String): List[(String, String)] =
-    "<tr>\\s*<td>([^<]+)</td>\\s*<td>([^<]+)</td>".r
+    "<tr>\\s*<td><a href=\"[^\"]+\">([^<]+)</a></td>\\s*<td>([^<]+)</td>".r
       .findAllMatchIn(html)
       .map(m => (m.group(1), m.group(2)))
       .toList

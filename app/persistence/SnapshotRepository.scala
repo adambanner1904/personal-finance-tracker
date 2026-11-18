@@ -2,7 +2,15 @@ package persistence
 
 import cats.syntax.all.*
 import forms.snapshots.SnapshotFormData
-import models.{SnapshotCreationResult, SnapshotPage, SnapshotSummary}
+import models.{
+  Snapshot,
+  SnapshotBalance,
+  SnapshotCreationResult,
+  SnapshotDetail,
+  SnapshotPage,
+  SnapshotSummary,
+  SnapshotUpdateResult,
+}
 import models.SnapshotCreationResult.*
 import org.typelevel.doobie.ConnectionIO
 import org.typelevel.doobie.implicits.*
@@ -25,12 +33,70 @@ class SnapshotRepository @Inject() (accountRepo: AccountRepository):
         order by snapshot_date desc
         limit $limit offset $offset
       )
-      select s.snapshot_date, sum(e.balance)
+      select s.id, s.snapshot_date, sum(e.balance)
       from selected_snapshots s
       join snapshot_entries e on e.snapshot_id = s.id
       group by s.id, s.snapshot_date
       order by s.snapshot_date desc
     """.query[SnapshotSummary].to[List]
+
+  def findById(snapshotId: Long, userId: Long): ConnectionIO[Option[SnapshotDetail]] =
+    sql"""
+      select s.id, s.user_id, s.snapshot_date, s.notes, s.created_at, s.updated_at,
+             a.id, i.name, a.name, e.balance
+      from snapshots s
+      join snapshot_entries e on e.snapshot_id = s.id
+      join accounts a on a.id = e.account_id
+      join institutions i on i.id = a.institution_id and i.user_id = s.user_id
+      where s.id = $snapshotId and s.user_id = $userId
+      order by i.name, a.name, a.id
+    """.query[(Snapshot, SnapshotBalance)].to[List].map { rows =>
+      rows.headOption.map(row => SnapshotDetail(row._1, rows.map(_._2)))
+    }
+
+  def update(
+    snapshotId: Long,
+    userId: Long,
+    data: SnapshotFormData,
+  ): ConnectionIO[SnapshotUpdateResult] =
+    for
+      owned <- sql"""
+        select id from snapshots
+        where id = $snapshotId and user_id = $userId
+        for update
+      """.query[Long].option
+      result <- owned match
+        case None    => SnapshotUpdateResult.NotFound.pure[ConnectionIO]
+        case Some(_) =>
+          for
+            accountIds <-
+              sql"select account_id from snapshot_entries where snapshot_id = $snapshotId"
+                .query[Long]
+                .to[List]
+            ids = data.entries.map(_.accountId)
+            updated <-
+              if ids.distinct.size != ids.size || ids.toSet != accountIds.toSet then
+                SnapshotUpdateResult.InvalidEntries.pure[ConnectionIO]
+              else
+                for
+                  _ <- sql"""
+                    update snapshots set snapshot_date = ${data.date}, notes = ${data.notes}
+                    where id = $snapshotId and user_id = $userId
+                  """.update.run
+                  _ <- data.entries.traverse_ { entry =>
+                    sql"""
+                      update snapshot_entries e set balance = ${entry.balance}
+                      from snapshots s
+                      where e.snapshot_id = s.id and s.id = $snapshotId and s.user_id = $userId
+                        and e.account_id = ${entry.accountId}
+                    """.update.run
+                  }
+                yield SnapshotUpdateResult.Saved
+          yield updated
+    yield result
+
+  def delete(snapshotId: Long, userId: Long): ConnectionIO[Boolean] =
+    sql"delete from snapshots where id = $snapshotId and user_id = $userId".update.run.map(_ == 1)
 
   def create(userId: Long, data: SnapshotFormData): ConnectionIO[SnapshotCreationResult] =
     for

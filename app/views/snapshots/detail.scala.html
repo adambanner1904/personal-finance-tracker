@@ -1,0 +1,30 @@
+@(detail: models.SnapshotDetail)(implicit flash: Flash)
+
+@layout.authenticated("Snapshot") {
+  <div class="page-header">
+    <h1>Snapshot: @detail.snapshot.date</h1>
+    <div class="actions">
+      <a class="button button-primary" href="@routes.SnapshotController.edit(detail.snapshot.id)">Edit</a>
+      <a class="button button-secondary" href="@routes.SnapshotController.confirmDelete(detail.snapshot.id)">Delete</a>
+    </div>
+  </div>
+  <p>Total: @detail.total.setScale(2).bigDecimal.toPlainString</p>
+  @detail.snapshot.notes.map { notes =>
+    <p>Notes: @notes</p>
+  }
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Institution</th><th>Account</th><th>Amount</th></tr></thead>
+      <tbody>
+        @for(entry <- detail.entries) {
+          <tr>
+            <td>@entry.institutionName</td>
+            <td>@entry.accountName</td>
+            <td>@entry.balance.setScale(2).bigDecimal.toPlainString</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <a href="@routes.SnapshotController.list()">Back to snapshots</a>
+}

@@ -46,6 +46,12 @@ GET     /snapshots/new                  controllers.AddSnapshotController.get()
 POST    /snapshots/new                  controllers.AddSnapshotController.post()
 POST    /snapshots/new/load             controllers.AddSnapshotController.load()
 
+GET     /snapshots/:id                  controllers.SnapshotController.detail(id: Long)
+GET     /snapshots/:id/edit             controllers.SnapshotController.edit(id: Long)
+POST    /snapshots/:id/edit             controllers.SnapshotController.save(id: Long)
+GET     /snapshots/:id/delete           controllers.SnapshotController.confirmDelete(id: Long)
+POST    /snapshots/:id/delete           controllers.SnapshotController.delete(id: Long)
+
 
 
 
