@@ -22,15 +22,6 @@ class AddSnapshotController @Inject() (
     renderDefaults(LocalDate.now(ZoneId.of("Europe/London")), None)
   }
 
-  def load() = authenticatedAction { implicit request: UserRequest[?] =>
-    loadSnapshotForm
-      .bindFromRequest()
-      .fold(
-        formWithErrors => renderErrors(formWithErrors, accountService.listAccounts(request.userId)),
-        data => renderDefaults(data.date, data.notes),
-      )
-  }
-
   def post() = authenticatedAction { implicit request: UserRequest[?] =>
     val rawForm = loadSnapshotForm.bindFromRequest()
     addSnapshotForm(LocalDate.now(ZoneId.of("Europe/London")))

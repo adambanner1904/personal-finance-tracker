@@ -34,7 +34,7 @@ class AddSnapshotControllerSpec
 
   private def submitted(date: String, balance: String) = fakeUserRequest(
     validSession,
-    routes.AddSnapshotController.load().url,
+    routes.AddSnapshotController.post().url,
     Some(
       Map(
         "date"                 -> date,
@@ -70,9 +70,9 @@ class AddSnapshotControllerSpec
       html should include(s"for=\"$balanceId\"")
       input(html, "csrfToken") should not be empty
       html should include(s"action=\"${routes.AddSnapshotController.post().url}\"")
-      html should include(s"formaction=\"${routes.AddSnapshotController.load().url}\"")
+      html should not include "formaction="
       html should include("method=\"POST\"")
-      html should include("Load balances for this date")
+      html should not include "Load balances for this date"
       html should include("<button type=\"submit\">Create Snapshot</button>")
       html should not include "Saving is not implemented"
       html should not include "onchange"
@@ -82,14 +82,15 @@ class AddSnapshotControllerSpec
     "group multiple fields under one heading without resetting indexes or confusing repeated account names" in {
       val savings      = currentAccount.copy(id = 20L, name = "Savings")
       val otherCurrent = currentAccount.copy(id = 21L, institutionId = 99L)
+      val today        = LocalDate.now(ZoneId.of("Europe/London"))
       mockListAccountsWithLatestBalanceBefore(
         validUserId,
-        date,
+        today,
         AccountWithLatestBalance(currentAccount, "Halifax", Some(BigDecimal("12.34"))),
         AccountWithLatestBalance(savings, "Halifax", Some(BigDecimal("56.78"))),
         AccountWithLatestBalance(otherCurrent, "Starling", Some(BigDecimal("90.12"))),
       )
-      val result = controller.load().apply(submitted(date.toString, "bad"))
+      val result = controller.get().apply(userRequest)
       status(result) shouldBe OK
       val html = contentAsString(result)
       headings(html) shouldBe List("Halifax", "Starling")
@@ -111,29 +112,14 @@ class AddSnapshotControllerSpec
       html should not include "Starling —"
     }
 
-    "explicitly replace old amounts, including invalid numbers, while preserving notes" in {
-      for oldBalance <- List("999.99", "not-a-number") do
-        mockListAccountsWithLatestBalanceBefore(validUserId, date, accounts*)
-        val result = controller.load().apply(submitted(date.toString, oldBalance))
-
-        status(result) shouldBe OK
-        val html = contentAsString(result)
-        input(html, "date") should include(s"value=\"$date\"")
-        input(html, "notes") should include("value=\"Keep these notes\"")
-        input(html, "entries[0].balance") should include("value=\"123.45\"")
-        input(html, "entries[1].balance") should include("value=\"\"")
-        headings(html) shouldBe List("Halifax", "Starling")
-        html should not include "not-a-number"
-    }
-
-    "preserve submitted dates, notes and raw amounts when the load date is invalid" in {
+    "preserve submitted dates, notes and raw amounts when the creation date is invalid" in {
       mockListAccounts(
         validUserId,
         currentAccountWithInstitution,
         models.AccountWithInstitution(withoutHistory, "Starling"),
       )
       for invalidDate <- List("not-a-date", "2026-13-40", "") do
-        val result = controller.load().apply(submitted(invalidDate, "not-a-number"))
+        val result = controller.post().apply(submitted(invalidDate, "not-a-number"))
 
         status(result) shouldBe BAD_REQUEST
         val html = contentAsString(result)
@@ -154,7 +140,7 @@ class AddSnapshotControllerSpec
         currentAccountWithInstitution,
       )
 
-      val result = controller.load().apply(submitted("not-a-date", "123.4500"))
+      val result = controller.post().apply(submitted("not-a-date", "123.4500"))
 
       status(result) shouldBe BAD_REQUEST
       val html = contentAsString(result)
@@ -174,7 +160,7 @@ class AddSnapshotControllerSpec
       mockListAccounts(validUserId, currentAccountWithInstitution)
       val request = fakeUserRequest(
         validSession,
-        routes.AddSnapshotController.load().url,
+        routes.AddSnapshotController.post().url,
         Some(
           Map(
             "date"                 -> "not-a-date",
@@ -187,7 +173,7 @@ class AddSnapshotControllerSpec
         ),
       )
 
-      val result = controller.load().apply(request)
+      val result = controller.post().apply(request)
 
       status(result) shouldBe BAD_REQUEST
       val html = contentAsString(result)
@@ -198,15 +184,17 @@ class AddSnapshotControllerSpec
     }
 
     "render an empty account list without enabling saving" in {
-      mockListAccountsWithLatestBalanceBefore(validUserId, date)
-      val result = controller.load().apply(submitted(date.toString, "bad"))
+      mockListAccountsWithLatestBalanceBefore(
+        validUserId,
+        LocalDate.now(ZoneId.of("Europe/London")),
+      )
+      val result = controller.get().apply(userRequest)
       status(result) shouldBe OK
       val html = contentAsString(result)
       html should not include "name=\"entries["
       headings(html) shouldBe Nil
       html should include("disabled aria-describedby=\"no-active-accounts\">Create Snapshot")
       html should include("An active account is required")
-      input(html, "notes") should include("Keep these notes")
     }
 
     "save all balances and redirect with a success message" in {
@@ -367,10 +355,6 @@ class AddSnapshotControllerSpec
       val getResult = route(app, FakeRequest(GET, routes.AddSnapshotController.get().url)).value
       status(getResult) shouldBe SEE_OTHER
       redirectLocation(getResult) shouldBe Some(routes.LogInController.get().url)
-      val loadResult =
-        route(app, FakeRequest(POST, routes.AddSnapshotController.load().url).withCSRFToken).value
-      status(loadResult) shouldBe SEE_OTHER
-      redirectLocation(loadResult) shouldBe Some(routes.LogInController.get().url)
       val saveResult =
         route(app, FakeRequest(POST, routes.AddSnapshotController.post().url).withCSRFToken).value
       status(saveResult) shouldBe SEE_OTHER

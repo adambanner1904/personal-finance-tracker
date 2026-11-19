@@ -19,7 +19,6 @@
             @inputDate(snapshotForm("date"), Symbol("_label") -> "Date")
         }
         @inputText(snapshotForm("notes"), Symbol("_label") -> "Notes")
-        <button type="submit" formaction="@routes.AddSnapshotController.load()">Load balances for this date</button>
         @for((row, index) <- accounts.zipWithIndex) {
             @if(index == 0 || accounts(index - 1).institutionName != row.institutionName) {
                 <h2>@row.institutionName</h2>

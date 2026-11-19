@@ -57,15 +57,15 @@ class AddSnapshotFormSpec extends UnitSpec:
         .notes shouldBe None
     }
 
-    "keep load validation independent of save-time amount and future-date restrictions" in {
-      val loaded = AddSnapshotForm.loadSnapshotForm.bind(
+    "retain unvalidated display values independently of save-time validation" in {
+      val raw = AddSnapshotForm.loadSnapshotForm.bind(
         Map(
           "date"                 -> today.plusDays(1).toString,
           "entries[0].accountId" -> "1",
           "entries[0].balance"   -> "not-a-number",
         ),
       )
-      loaded.hasErrors shouldBe false
-      loaded.get.entries.head.balance shouldBe "not-a-number"
+      raw.hasErrors shouldBe false
+      raw.get.entries.head.balance shouldBe "not-a-number"
     }
   }

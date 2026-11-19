@@ -52,6 +52,22 @@ class SnapshotSubmissionSpec extends DbSpec:
       .withHeaders("Cookie" -> s"${cookie.name}=${cookie.value}", "Csrf-Token" -> token)
 
   "Snapshot submission through HTTP" should {
+    "not expose the former balance reload endpoint" in {
+      val (_, account, cookie) = setup()
+      val request              = FakeRequest(POST, "/snapshots/new/load")
+        .withCookies(cookie)
+        .withFormUrlEncodedBody(
+          "date"                 -> date.toString,
+          "notes"                -> "Must not save",
+          "entries[0].accountId" -> account.toString,
+          "entries[0].balance"   -> "123.45",
+        )
+        .withCSRFToken
+      status(route(app, request).value) shouldBe NOT_FOUND
+      sql"select count(*) from snapshots".query[Long].unique.execute shouldBe 0L
+      sql"select count(*) from snapshot_entries".query[Long].unique.execute shouldBe 0L
+    }
+
     "save for the authenticated owner, show success on redirect and reject a repeated date" in {
       val (userId, account, cookie) = setup()
       val result                    = route(app, browserSubmission(account, cookie)).value
