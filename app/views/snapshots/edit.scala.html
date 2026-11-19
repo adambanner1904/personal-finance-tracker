@@ -17,10 +17,13 @@
     }
     @inputText(snapshotForm("notes"), Symbol("_label") -> "Notes")
     @for((entry, index) <- detail.entries.zipWithIndex) {
+      @if(index == 0 || detail.entries(index - 1).institutionName != entry.institutionName) {
+        <h2>@entry.institutionName</h2>
+      }
       <input type="hidden" name="entries[@index].accountId" value="@entry.accountId">
       @inputText(
         snapshotForm(s"entries[$index].balance"),
-        Symbol("_label") -> s"${entry.institutionName} — ${entry.accountName}",
+        Symbol("_label") -> entry.accountName,
         Symbol("inputmode") -> "decimal"
       )
     }

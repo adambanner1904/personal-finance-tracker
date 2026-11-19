@@ -8,7 +8,7 @@ import basespecs.ControllerSpec
 import mocks.MockInstitutionService
 import testdata.FakeInstitutions
 
-class ListInstitutionsControllerSpec 
+class InstitutionsControllerSpec 
   extends ControllerSpec 
   with MockInstitutionService
   with FakeInstitutions:

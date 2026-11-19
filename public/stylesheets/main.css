@@ -456,6 +456,37 @@ tr:last-child td {
   border-bottom: 0;
 }
 
+/* Ordering controls */
+
+.order-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.order-controls button {
+  padding: 0.35rem 0.6rem;
+}
+
+.order-handle {
+  cursor: grab;
+  user-select: none;
+  font-size: 1.5rem;
+}
+
+.order-handle[draggable="false"] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.order-dragging {
+  opacity: 0.5;
+}
+
+[data-ordering] {
+  margin-bottom: var(--space-6);
+}
+
 /* Empty state */
 
 .empty-state {

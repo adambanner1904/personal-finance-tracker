@@ -48,7 +48,7 @@ class InstitutionRepositorySpec extends DbSpec:
       result.map(_.name) should contain allOf ("Institution 1", "Institution 2")
     }
 
-    "return a list sorted by name" in {
+    "return a list in creation order rather than name order" in {
       val session = createUserSession()
 
       val program = for
@@ -59,7 +59,7 @@ class InstitutionRepositorySpec extends DbSpec:
       yield institutions
 
       val result = program.execute
-      result.map(_.name) shouldBe List("A Institution", "M Institution", "Z Institution")
+      result.map(_.name) shouldBe List("Z Institution", "A Institution", "M Institution")
     }
   }
 
@@ -68,7 +68,7 @@ class InstitutionRepositorySpec extends DbSpec:
       val session = createUserSession()
 
       val institutionId = insertInstitution("To Archive", session.userId)
-      val archivedName     = institutionRepo
+      val archivedName  = institutionRepo
         .archive(institutionId, session.userId)
         .execute
 
@@ -76,7 +76,7 @@ class InstitutionRepositorySpec extends DbSpec:
         .findById(institutionId, session.userId)
         .execute
         .value
-        
+
       result.archivedAt shouldBe defined
       result.name shouldBe archivedName
     }
@@ -87,7 +87,7 @@ class InstitutionRepositorySpec extends DbSpec:
       val session = createUserSession()
 
       val institutionId = insertInstitution("To Dearchive", session.userId)
-      val archivedName    = institutionRepo
+      val archivedName  = institutionRepo
         .archive(institutionId, session.userId)
         .execute
 
@@ -95,9 +95,8 @@ class InstitutionRepositorySpec extends DbSpec:
         .findById(institutionId, session.userId)
         .execute
         .value
-        
+
       archived.archivedAt shouldBe defined
-      
 
       val unarchivedInstitution = institutionRepo
         .unarchive(institutionId, session.userId)
@@ -109,7 +108,7 @@ class InstitutionRepositorySpec extends DbSpec:
         .findById(institutionId, session.userId)
         .execute
         .value
-      
+
       result.archivedAt shouldBe None
     }
   }
@@ -119,7 +118,7 @@ class InstitutionRepositorySpec extends DbSpec:
       val session = createUserSession()
 
       val institutionId = insertInstitution("Old Name", session.userId)
-      val renamedId      = institutionRepo
+      val renamedId     = institutionRepo
         .rename(institutionId, session.userId)("New Name")
         .execute
 
@@ -135,9 +134,9 @@ class InstitutionRepositorySpec extends DbSpec:
 
 object InstitutionRepositorySpec:
   import org.scalatest.EitherValues.convertEitherToValuable
-  
+
   private def insertInstitution(
     name: String,
-    userId: Long = 1L
+    userId: Long = 1L,
   )(using institutionRepo: InstitutionRepository, xa: Transactor): Long =
     institutionRepo.insert(name, userId).execute.value

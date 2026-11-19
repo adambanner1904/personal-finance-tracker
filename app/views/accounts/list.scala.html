@@ -1,4 +1,6 @@
-@(accounts: List[AccountWithInstitution])(implicit flash: Flash)
+@import play.api.mvc.MessagesRequestHeader
+
+@(accounts: List[AccountWithInstitution])(implicit flash: Flash, request: MessagesRequestHeader)
 
 @layout.authenticated("Accounts") {
   <div class="page-header">
@@ -12,30 +14,37 @@
   @if(accounts.isEmpty) {
     <p class="empty-state">You don't have any active accounts yet.</p>
   } else {
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Institution</th>
-            <th>Name</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for(accountWithInstitution <- accounts) {
-            <tr>
-              <td>@accountWithInstitution.institutionName</td>
-              <td>@accountWithInstitution.account.name</td>
-              <td>
-                <div class="actions">
-                  <a class="button button-secondary" href="@routes.RenameAccountController.get(accountWithInstitution.account.id)">Rename</a>
-                  <a class="button button-secondary" href="@routes.AccountsController.archive(accountWithInstitution.account.id)">Archive</a>
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+    @* Preserve the repository's institution order, grouping by ID rather than name. *@
+    @for(institutionId <- accounts.map(_.account.institutionId).distinct) {
+      @defining(accounts.filter(_.account.institutionId == institutionId)) { group =>
+        <section data-ordering data-order-url="@routes.AccountsController.reorder(institutionId)" aria-labelledby="institution-@institutionId">
+          <h2 id="institution-@institutionId">@group.head.institutionName</h2>
+          @views.html.helper.CSRF.formField
+          <p data-order-status role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Order</th><th>Name</th><th></th></tr>
+              </thead>
+              <tbody data-order-list>
+                @for((row, index) <- group.zipWithIndex) {
+                  <tr data-order-id="@row.account.id">
+                    <td>@components.orderControls(row.account.name, index, group.size)</td>
+                    <td>@row.account.name</td>
+                    <td>
+                      <div class="actions">
+                        <a class="button button-secondary" href="@routes.RenameAccountController.get(row.account.id)">Rename</a>
+                        <a class="button button-secondary" href="@routes.AccountsController.archive(row.account.id)">Archive</a>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
   }
+  <script src="@routes.Assets.versioned("javascripts/ordering.js")" defer></script>
 }

@@ -1,6 +1,7 @@
 @import models.Institution
+@import play.api.mvc.MessagesRequestHeader
 
-@(institutions: List[Institution])(implicit flash: Flash)
+@(institutions: List[Institution])(implicit flash: Flash, request: MessagesRequestHeader)
 
 @layout.authenticated("Institutions") {
   <div class="page-header">
@@ -14,28 +15,35 @@
   @if(institutions.isEmpty) {
     <p class="empty-state">You don't have any active institutions yet.</p>
   } else {
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for(institution <- institutions) {
+    <div data-ordering data-order-url="@routes.InstitutionsController.reorder()">
+      @views.html.helper.CSRF.formField
+      <p data-order-status role="status" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <td>@{institution.name}</td>
-              <td>
-                <div class="actions">
-                  <a class="button button-secondary" href="@routes.RenameInstitutionController.get(institution.id)">Rename</a>
-                  <a class="button button-secondary" href="@routes.InstitutionsController.archive(institution.id)">Archive</a>
-                </div>
-              </td>
+              <th scope="col">Order</th>
+              <th>Name</th>
+              <th></th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody data-order-list>
+            @for((institution, index) <- institutions.zipWithIndex) {
+              <tr data-order-id="@institution.id">
+                <td>@components.orderControls(institution.name, index, institutions.size)</td>
+                <td>@{institution.name}</td>
+                <td>
+                  <div class="actions">
+                    <a class="button button-secondary" href="@routes.RenameInstitutionController.get(institution.id)">Rename</a>
+                    <a class="button button-secondary" href="@routes.InstitutionsController.archive(institution.id)">Archive</a>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   }
+  <script src="@routes.Assets.versioned("javascripts/ordering.js")" defer></script>
 }

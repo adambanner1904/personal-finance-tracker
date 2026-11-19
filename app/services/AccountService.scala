@@ -22,8 +22,14 @@ class AccountService @Inject() (implicit
   def listAccountsWithLatestBalance(userId: Long): List[AccountWithLatestBalance] =
     accountRepo.listWithLastestBalance(userId).execute
 
-  def listAccountsWithLatestBalanceBefore(userId: Long, date: LocalDate): List[AccountWithLatestBalance] =
+  def listAccountsWithLatestBalanceBefore(
+    userId: Long,
+    date: LocalDate,
+  ): List[AccountWithLatestBalance] =
     accountRepo.listWithLatestBalanceBefore(userId, date).execute
+
+  def reorder(institutionId: Long, userId: Long, ids: Seq[Long]): ReorderResult =
+    accountRepo.reorder(institutionId, userId, ids).execute
 
   def findById(accountId: Long, userId: Long): Option[Account] =
     accountRepo.findById(accountId, userId).execute

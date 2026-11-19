@@ -49,7 +49,7 @@ class SnapshotRepository @Inject() (accountRepo: AccountRepository):
       join accounts a on a.id = e.account_id
       join institutions i on i.id = a.institution_id and i.user_id = s.user_id
       where s.id = $snapshotId and s.user_id = $userId
-      order by i.name, a.name, a.id
+      order by i.sort_order, i.id, a.sort_order, a.id
     """.query[(Snapshot, SnapshotBalance)].to[List].map { rows =>
       rows.headOption.map(row => SnapshotDetail(row._1, rows.map(_._2)))
     }

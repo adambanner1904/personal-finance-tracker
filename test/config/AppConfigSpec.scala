@@ -8,7 +8,7 @@ class AppConfigSpec extends basespecs.UnitSpec:
       val config = inject[AppConfig]
       config should not be null
       config.sessionTimeToLive shouldBe a[scala.concurrent.duration.FiniteDuration]
-      config.sessionTimeToLive shouldBe 30.minutes
+      config.sessionTimeToLive shouldBe 60.minutes
 
     "read an overridden session lifetime" in {
       val config = new AppConfig(play.api.Configuration("auth.session.timeToLive" -> "45 minutes"))

@@ -7,7 +7,7 @@ import org.typelevel.doobie.implicits.*
 import org.typelevel.doobie.implicits.javatimedrivernative.*
 
 class AccountRepositorySpec extends DbSpec:
-  given accountRepo: AccountRepository = inject[AccountRepository]
+  given accountRepo: AccountRepository         = inject[AccountRepository]
   given institutionRepo: InstitutionRepository = inject[InstitutionRepository]
 
   private def insertInstitution(name: String, userId: Long): Long =
@@ -26,22 +26,23 @@ class AccountRepositorySpec extends DbSpec:
 
   "AccountRepository" should {
     "load the latest strictly earlier balance by snapshot date, retaining accounts without history and enforcing both owners" in {
-      val userId = createUserSession().userId
-      val otherUserId = insertTestUser("other@example.com")
-      val halifax = insertInstitution("Halifax", userId)
-      val starling = insertInstitution("Starling", userId)
+      val userId             = createUserSession().userId
+      val otherUserId        = insertTestUser("other@example.com")
+      val halifax            = insertInstitution("Halifax", userId)
+      val starling           = insertInstitution("Starling", userId)
       val foreignInstitution = insertInstitution("Other Bank", otherUserId)
-      val savings = accountRepo.insert(halifax, userId, "Savings").execute.value
-      val current = accountRepo.insert(halifax, userId, "Current").execute.value
-      val noHistory = accountRepo.insert(starling, userId, "No history").execute.value
-      val futureOnly = accountRepo.insert(starling, userId, "Future only").execute.value
-      val archived = accountRepo.insert(halifax, userId, "Archived").execute.value
-      val foreignAccount = accountRepo.insert(foreignInstitution, otherUserId, "Foreign").execute.value
+      val savings            = accountRepo.insert(halifax, userId, "Savings").execute.value
+      val current            = accountRepo.insert(halifax, userId, "Current").execute.value
+      val noHistory          = accountRepo.insert(starling, userId, "No history").execute.value
+      val futureOnly         = accountRepo.insert(starling, userId, "Future only").execute.value
+      val archived           = accountRepo.insert(halifax, userId, "Archived").execute.value
+      val foreignAccount     =
+        accountRepo.insert(foreignInstitution, otherUserId, "Foreign").execute.value
       accountRepo.archive(archived, userId).execute
-      val date = LocalDate.of(2026, 5, 10)
-      val latest = insertSnapshot(userId, date.minusDays(1))
+      val date    = LocalDate.of(2026, 5, 10)
+      val latest  = insertSnapshot(userId, date.minusDays(1))
       val sameDay = insertSnapshot(userId, date)
-      val future = insertSnapshot(userId, date.plusDays(1))
+      val future  = insertSnapshot(userId, date.plusDays(1))
       // Older history entered later must not take precedence over snapshot date.
       val older = insertSnapshot(userId, date.minusDays(10))
       insertEntry(latest, current, BigDecimal("-12.34"))
@@ -60,21 +61,25 @@ class AccountRepositorySpec extends DbSpec:
 
       val rows = accountRepo.listWithLatestBalanceBefore(userId, date).execute
       rows.map(row => (row.institutionName, row.account.name, row.latestBalance)) shouldBe List(
-        ("Halifax", "Current", Some(BigDecimal("-12.34"))),
         ("Halifax", "Savings", Some(BigDecimal("0"))),
-        ("Starling", "Future only", None),
+        ("Halifax", "Current", Some(BigDecimal("-12.34"))),
         ("Starling", "No history", None),
+        ("Starling", "Future only", None),
       )
       val earlierRows = accountRepo.listWithLatestBalanceBefore(userId, date.minusDays(1)).execute
-      earlierRows.find(_.account.id == current).value.latestBalance shouldBe Some(BigDecimal("99.99"))
-      accountRepo.listWithLatestBalanceBefore(userId, date.minusDays(10)).execute
+      earlierRows.find(_.account.id == current).value.latestBalance shouldBe Some(
+        BigDecimal("99.99"),
+      )
+      accountRepo
+        .listWithLatestBalanceBefore(userId, date.minusDays(10))
+        .execute
         .forall(_.latestBalance.isEmpty) shouldBe true
     }
 
-    "list accounts for the user with their institution, ordered by institution and account name" in {
-      val session = createUserSession()
+    "list accounts in institution creation order and account creation order within each institution" in {
+      val session    = createUserSession()
       val starlingId = insertInstitution("Starling", session.userId)
-      val halifaxId = insertInstitution("Halifax", session.userId)
+      val halifaxId  = insertInstitution("Halifax", session.userId)
       accountRepo.insert(starlingId, session.userId, "Current").execute.value
       accountRepo.insert(halifaxId, session.userId, "Savings").execute.value
       accountRepo.insert(halifaxId, session.userId, "Current").execute.value
@@ -82,19 +87,20 @@ class AccountRepositorySpec extends DbSpec:
       val accounts = accountRepo.list(session.userId).execute
 
       accounts.map(row => (row.institutionName, row.account.name)) shouldBe List(
-        ("Halifax", "Current"),
-        ("Halifax", "Savings"),
         ("Starling", "Current"),
+        ("Halifax", "Savings"),
+        ("Halifax", "Current"),
       )
     }
 
     "keep archived accounts separate and restrict all reads and writes to the institution owner" in {
-      val session = createUserSession()
-      val institutionId = insertInstitution("My Bank", session.userId)
-      val otherUserId = insertTestUser("other@example.com")
+      val session            = createUserSession()
+      val institutionId      = insertInstitution("My Bank", session.userId)
+      val otherUserId        = insertTestUser("other@example.com")
       val otherInstitutionId = insertInstitution("Other Bank", otherUserId)
       val accountId = accountRepo.insert(institutionId, session.userId, "My Account").execute.value
-      val otherAccountId = accountRepo.insert(otherInstitutionId, otherUserId, "Other Account").execute.value
+      val otherAccountId =
+        accountRepo.insert(otherInstitutionId, otherUserId, "Other Account").execute.value
 
       accountRepo.findById(accountId, session.userId).execute.value.name shouldBe "My Account"
       accountRepo.rename(accountId, session.userId, "Renamed Account").execute shouldBe true
@@ -102,7 +108,9 @@ class AccountRepositorySpec extends DbSpec:
 
       accountRepo.list(session.userId).execute shouldBe empty
       accountRepo.listArchived(session.userId).execute.map(_.account.id) shouldBe List(accountId)
-      accountRepo.listArchived(session.userId).execute.map(_.account.name) shouldBe List("Renamed Account")
+      accountRepo.listArchived(session.userId).execute.map(_.account.name) shouldBe List(
+        "Renamed Account",
+      )
       accountRepo.findById(otherAccountId, session.userId).execute shouldBe None
       accountRepo.rename(otherAccountId, session.userId, "Stolen").execute shouldBe false
       accountRepo.archive(otherAccountId, session.userId).execute shouldBe None
@@ -111,14 +119,16 @@ class AccountRepositorySpec extends DbSpec:
     }
 
     "reject creation under a missing, foreign, or archived institution" in {
-      val session = createUserSession()
-      val otherUserId = insertTestUser("other@example.com")
-      val otherInstitutionId = insertInstitution("Other Bank", otherUserId)
+      val session               = createUserSession()
+      val otherUserId           = insertTestUser("other@example.com")
+      val otherInstitutionId    = insertInstitution("Other Bank", otherUserId)
       val archivedInstitutionId = insertInstitution("Archived Bank", session.userId)
       institutionRepo.archive(archivedInstitutionId, session.userId).execute
 
       accountRepo.insert(999L, session.userId, "Missing Parent").execute shouldBe None
       accountRepo.insert(otherInstitutionId, session.userId, "Foreign Parent").execute shouldBe None
-      accountRepo.insert(archivedInstitutionId, session.userId, "Archived Parent").execute shouldBe None
+      accountRepo
+        .insert(archivedInstitutionId, session.userId, "Archived Parent")
+        .execute shouldBe None
     }
   }

@@ -29,6 +29,9 @@ class AddSnapshotControllerSpec
   private def input(html: String, name: String): String =
     "<input\\b[^>]*>".r.findAllIn(html).find(_.contains(s"name=\"$name\"")).value
 
+  private def headings(html: String): List[String] =
+    "<h2>([^<]+)</h2>".r.findAllMatchIn(html).map(_.group(1)).toList
+
   private def submitted(date: String, balance: String) = fakeUserRequest(
     validSession,
     routes.AddSnapshotController.load().url,
@@ -57,8 +60,11 @@ class AddSnapshotControllerSpec
       input(html, "entries[0].balance") should include("value=\"123.45\"")
       input(html, "entries[1].balance") should include("value=\"\"")
       input(html, "entries[1].balance") should not include "disabled"
-      html should include("Halifax — Current Account</label>")
-      html should include("Starling — No history</label>")
+      headings(html) shouldBe List("Halifax", "Starling")
+      html should include("Current Account</label>")
+      html should include("No history</label>")
+      html should not include "Halifax —"
+      html should not include "Starling —"
       val balanceId =
         "id=\"([^\"]+)\"".r.findFirstMatchIn(input(html, "entries[0].balance")).value.group(1)
       html should include(s"for=\"$balanceId\"")
@@ -73,6 +79,38 @@ class AddSnapshotControllerSpec
       html.substring(html.indexOf("<form"), html.indexOf("</form>")) should not include "<script"
     }
 
+    "group multiple fields under one heading without resetting indexes or confusing repeated account names" in {
+      val savings      = currentAccount.copy(id = 20L, name = "Savings")
+      val otherCurrent = currentAccount.copy(id = 21L, institutionId = 99L)
+      mockListAccountsWithLatestBalanceBefore(
+        validUserId,
+        date,
+        AccountWithLatestBalance(currentAccount, "Halifax", Some(BigDecimal("12.34"))),
+        AccountWithLatestBalance(savings, "Halifax", Some(BigDecimal("56.78"))),
+        AccountWithLatestBalance(otherCurrent, "Starling", Some(BigDecimal("90.12"))),
+      )
+      val result = controller.load().apply(submitted(date.toString, "bad"))
+      status(result) shouldBe OK
+      val html = contentAsString(result)
+      headings(html) shouldBe List("Halifax", "Starling")
+      html.indexOf(input(html, "notes")) should be < html.indexOf("<h2>Halifax</h2>")
+      html.indexOf("<h2>Halifax</h2>") should be < html.indexOf(input(html, "entries[0].balance"))
+      html.indexOf(input(html, "entries[1].balance")) should be < html.indexOf("<h2>Starling</h2>")
+      html.indexOf("<h2>Starling</h2>") should be < html.indexOf(input(html, "entries[2].balance"))
+      for ((id, value), index) <- List(
+          currentAccount.id -> "12.34",
+          savings.id        -> "56.78",
+          otherCurrent.id   -> "90.12",
+        ).zipWithIndex
+      do
+        input(html, s"entries[$index].accountId") should include(s"value=\"$id\"")
+        input(html, s"entries[$index].balance") should include(s"value=\"$value\"")
+      "Current Account</label>".r.findAllIn(html).size shouldBe 2
+      html should include("Savings</label>")
+      html should not include "Halifax —"
+      html should not include "Starling —"
+    }
+
     "explicitly replace old amounts, including invalid numbers, while preserving notes" in {
       for oldBalance <- List("999.99", "not-a-number") do
         mockListAccountsWithLatestBalanceBefore(validUserId, date, accounts*)
@@ -84,6 +122,7 @@ class AddSnapshotControllerSpec
         input(html, "notes") should include("value=\"Keep these notes\"")
         input(html, "entries[0].balance") should include("value=\"123.45\"")
         input(html, "entries[1].balance") should include("value=\"\"")
+        headings(html) shouldBe List("Halifax", "Starling")
         html should not include "not-a-number"
     }
 
@@ -104,6 +143,7 @@ class AddSnapshotControllerSpec
         input(html, "notes") should include("value=\"Keep these notes\"")
         input(html, "entries[0].balance") should include("value=\"not-a-number\"")
         input(html, "entries[1].balance") should include("value=\"987.65\"")
+        headings(html) shouldBe List("Halifax", "Starling")
         html should include("class=\"error\"")
     }
 
@@ -124,8 +164,9 @@ class AddSnapshotControllerSpec
       input(html, "entries[0].balance") should include("value=\"987.65\"")
       input(html, "entries[1].accountId") should include(s"value=\"${currentAccount.id}\"")
       input(html, "entries[1].balance") should include("value=\"123.4500\"")
-      html should include("Starling — No history</label>")
-      html should include("Halifax — Current Account</label>")
+      headings(html) shouldBe List("Starling", "Halifax")
+      html should include("No history</label>")
+      html should include("Current Account</label>")
       html should include("class=\"error\"")
     }
 
@@ -162,6 +203,7 @@ class AddSnapshotControllerSpec
       status(result) shouldBe OK
       val html = contentAsString(result)
       html should not include "name=\"entries["
+      headings(html) shouldBe Nil
       html should include("disabled aria-describedby=\"no-active-accounts\">Create Snapshot")
       html should include("An active account is required")
       input(html, "notes") should include("Keep these notes")
@@ -196,6 +238,7 @@ class AddSnapshotControllerSpec
         val html = contentAsString(result)
         input(html, "entries[0].balance") should include(s"value=\"$balance\"")
         input(html, "notes") should include("Keep these notes")
+        headings(html) shouldBe List("Halifax", "Starling")
         html should include("class=\"error\"")
       verifyNoInteractions(mockSnapshotService)
     }
@@ -211,6 +254,7 @@ class AddSnapshotControllerSpec
       val html = contentAsString(result)
       input(html, "entries[0].balance") should include("value=\"987.65\"")
       input(html, "entries[1].balance") should include("value=\"bad amount\"")
+      headings(html) shouldBe List("Starling", "Halifax")
       val firstField  = html.indexOf(input(html, "entries[0].balance"))
       val secondField = html.indexOf(input(html, "entries[1].balance"))
       html.substring(firstField, secondField) should not include "Real number value expected"

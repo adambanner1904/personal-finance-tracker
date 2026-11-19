@@ -1,0 +1,7 @@
+@(name: String, index: Int, count: Int)
+
+<div class="order-controls">
+  <span class="order-handle" draggable="true" title="Drag to reorder" aria-hidden="true">⠿</span>
+  <button type="button" class="button-secondary" data-order-move="-1" aria-label="Move @name up" @if(index == 0){disabled}>↑</button>
+  <button type="button" class="button-secondary" data-order-move="1" aria-label="Move @name down" @if(index == count - 1){disabled}>↓</button>
+</div>

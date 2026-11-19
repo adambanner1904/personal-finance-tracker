@@ -64,6 +64,9 @@ class SnapshotManagementSpec extends DbSpec:
   private def get(url: String, cookie: Cookie) =
     route(app, FakeRequest(GET, url).withCookies(cookie)).value
 
+  private def headings(html: String): List[String] =
+    "<h2>([^<]+)</h2>".r.findAllMatchIn(html).map(_.group(1)).toList
+
   "Snapshot management through HTTP" should {
     "link dates to owned details and include archived history and saved edit values" in {
       val f    = setup()
@@ -94,6 +97,10 @@ class SnapshotManagementSpec extends DbSpec:
         edit should include(s"value=\"$value\""),
       )
       edit should not include "Load balances"
+      headings(edit) shouldBe List("Bank")
+      edit should include("First</label>")
+      edit should include("Second</label>")
+      edit should not include "Bank —"
       val saved = route(app, editRequest(f, date.minusDays(1).toString).withCSRFToken).value
       status(saved) shouldBe SEE_OTHER
       redirectLocation(saved) shouldBe Some(routes.SnapshotController.detail(f.snapshot).url)
@@ -105,6 +112,61 @@ class SnapshotManagementSpec extends DbSpec:
       val updatedList = contentAsString(get(routes.SnapshotController.list().url, f.cookie))
       updatedList should include(date.minusDays(1).toString)
       updatedList should include("<td>−£3.21</td>")
+    }
+
+    "group edit fields by institution while preserving indexes, repeated names and invalid raw values" in {
+      val f          = setup()
+      val otherBank  = institutions.insert("Other bank", f.user).execute.value
+      val otherFirst = accounts.insert(otherBank, f.user, "First").execute.value
+      val Saved(id)  = snapshots
+        .create(
+          f.user,
+          SnapshotFormData(
+            date.minusDays(1),
+            Some("Grouped notes"),
+            Seq(
+              SnapshotEntryData(f.first, BigDecimal("12.34")),
+              SnapshotEntryData(f.second, BigDecimal("-2.00")),
+              SnapshotEntryData(otherFirst, BigDecimal("56.78")),
+            ),
+          ),
+        )
+        .execute: @unchecked
+      accounts.archive(f.second, f.user).execute
+      val before = snapshots.findById(id, f.user).execute.value
+      val edit   = contentAsString(get(routes.SnapshotController.edit(id).url, f.cookie))
+      headings(edit) shouldBe List("Bank", "Other bank")
+      "First</label>".r.findAllIn(edit).size shouldBe 2
+      edit should include("Second</label>")
+      edit should not include "Bank —"
+      edit.indexOf("name=\"notes\"") should be < edit.indexOf("<h2>Bank</h2>")
+      edit.indexOf("<h2>Bank</h2>") should be < edit.indexOf("name=\"entries[0].balance\"")
+      edit.indexOf("name=\"entries[1].balance\"") should be < edit.indexOf("<h2>Other bank</h2>")
+      edit.indexOf("<h2>Other bank</h2>") should be < edit.indexOf("name=\"entries[2].balance\"")
+      for (accountId, index) <- List(f.first, f.second, otherFirst).zipWithIndex do
+        edit should include(s"name=\"entries[$index].accountId\" value=\"$accountId\"")
+      val invalid = FakeRequest(POST, routes.SnapshotController.save(id).url)
+        .withCookies(f.cookie)
+        .withFormUrlEncodedBody(
+          "date"                 -> date.minusDays(1).toString,
+          "notes"                -> "Raw notes",
+          "entries[0].accountId" -> f.first.toString,
+          "entries[0].balance"   -> "bad-first",
+          "entries[1].accountId" -> f.second.toString,
+          "entries[1].balance"   -> "8.76",
+          "entries[2].accountId" -> otherFirst.toString,
+          "entries[2].balance"   -> "98.76",
+        )
+        .withCSRFToken
+      val response = route(app, invalid).value
+      status(response) shouldBe BAD_REQUEST
+      val html = contentAsString(response)
+      headings(html) shouldBe List("Bank", "Other bank")
+      html should include("value=\"bad-first\"")
+      html should include("id=\"entries_1_balance\" name=\"entries[1].balance\" value=\"8.76\"")
+      html should include("id=\"entries_2_balance\" name=\"entries[2].balance\" value=\"98.76\"")
+      html should include("value=\"Raw notes\"")
+      snapshots.findById(id, f.user).execute.value shouldBe before
     }
 
     "format large displayed amounts while keeping creation and editing inputs plain" in {
@@ -130,13 +192,17 @@ class SnapshotManagementSpec extends DbSpec:
       create should include("value=\"-2345.67\"")
     }
 
-    "preserve raw amounts and their errors by account when names change the display order" in {
-      val f = setup()
-      accounts.rename(f.first, f.user, "Z-last").execute shouldBe true
+    "preserve raw amounts and their errors by account when the saved order changes" in {
+      val f           = setup()
+      val institution = accounts.findById(f.first, f.user).execute.value.institutionId
+      accounts.reorder(institution, f.user, Seq(f.second, f.first)).execute shouldBe
+        models.ReorderResult.Saved(List(f.second, f.first))
       val result =
         route(app, editRequest(f, date.toString, "bad-first", "8.76").withCSRFToken).value
       status(result) shouldBe BAD_REQUEST
       val html = contentAsString(result)
+      headings(html) shouldBe List("Bank")
+      html.indexOf("Second</label>") should be < html.indexOf("First</label>")
       html should include(s"name=\"entries[0].accountId\" value=\"${f.second}\"")
       html should include(s"name=\"entries[1].accountId\" value=\"${f.first}\"")
       html should include("id=\"entries_0_balance\" name=\"entries[0].balance\" value=\"8.76\"")

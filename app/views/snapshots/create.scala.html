@@ -21,10 +21,13 @@
         @inputText(snapshotForm("notes"), Symbol("_label") -> "Notes")
         <button type="submit" formaction="@routes.AddSnapshotController.load()">Load balances for this date</button>
         @for((row, index) <- accounts.zipWithIndex) {
+            @if(index == 0 || accounts(index - 1).institutionName != row.institutionName) {
+                <h2>@row.institutionName</h2>
+            }
             <input type="hidden" name="entries[@index].accountId" value="@row.account.id">
             @inputText(
                 snapshotForm(s"entries[$index].balance"),
-                Symbol("_label") -> s"${row.institutionName} — ${row.account.name}",
+                Symbol("_label") -> row.account.name,
                 Symbol("inputmode") -> "decimal"
             )
         }

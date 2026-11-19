@@ -82,7 +82,7 @@ class SnapshotController @Inject() (
   private def renderEditErrors(detail: SnapshotDetail, form: Form[SnapshotFormData])(using
     request: UserRequest[?],
   ) =
-    // Names (and therefore display order) can change while the edit form is open.
+    // The saved display order can change while the edit form is open.
     val submittedIds = form("entries").indexes.flatMap { index =>
       form(s"entries[$index].accountId").value.flatMap(_.toLongOption).map(index -> _)
     }.toMap

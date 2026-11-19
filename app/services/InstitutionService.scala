@@ -7,7 +7,7 @@ import persistence.InstitutionRepository
 import javax.inject.{Inject, Singleton}
 import implicits.Repository.*
 import models.db.Transactor
-import models.Institution
+import models.{Institution, ReorderResult}
 
 @Singleton
 class InstitutionService @Inject (implicit
@@ -20,13 +20,16 @@ class InstitutionService @Inject (implicit
   def listArchivedInstitutions(userId: Long): List[Institution] =
     institutionRepo.listArchived(userId).execute
 
+  def reorder(userId: Long, ids: Seq[Long]): ReorderResult =
+    institutionRepo.reorder(userId, ids).execute
+
   def findById(id: Long, userId: Long): Option[Institution] =
     institutionRepo.findById(id, userId).execute
-    
+
   def addInstitution(name: String, userId: Long): Either[AddInstitutionError, Long] =
     institutionRepo.insert(name, userId).execute
 
-  def renameInstitution(institutionId: Long, userId: Long)(newName: String): Unit = 
+  def renameInstitution(institutionId: Long, userId: Long)(newName: String): Unit =
     institutionRepo.rename(institutionId, userId)(newName).execute
 
   def archiveInstitution(institutionId: Long, userId: Long): String =
@@ -34,4 +37,3 @@ class InstitutionService @Inject (implicit
 
   def unarchiveInstitution(institutionId: Long, userId: Long): String =
     institutionRepo.unarchive(institutionId, userId).execute
-    

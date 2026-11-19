@@ -5,6 +5,9 @@ import javax.inject.{Inject, Singleton}
 import action.*
 import play.api.mvc.*
 import services.AccountService
+import forms.ordering.ReorderForm
+import models.ReorderResult
+import play.api.libs.json.Json
 
 @Singleton
 class AccountsController @Inject() (
@@ -15,6 +18,22 @@ class AccountsController @Inject() (
 
   def list() = authenticatedAction { implicit request: UserRequest[?] =>
     Ok(views.html.accounts.list(accountService.listAccounts(request.userId)))
+  }
+
+  def reorder(institutionId: Long) = authenticatedAction { implicit request: UserRequest[?] =>
+    ReorderForm.form
+      .bindFromRequest()
+      .fold(
+        _ => BadRequest(Json.obj("error" -> "Invalid order. Reload the page and try again.")),
+        ids =>
+          accountService.reorder(institutionId, request.userId, ids) match
+            case ReorderResult.Saved(saved) => Ok(Json.obj("ids" -> saved.map(_.toString)))
+            case ReorderResult.InvalidOrder =>
+              Conflict(
+                Json.obj("error" -> "The account list has changed. Reload the page and try again."),
+              )
+            case ReorderResult.NotFound => NotFound,
+      )
   }
 
   def archived() = authenticatedAction { implicit request: UserRequest[?] =>
