@@ -23,7 +23,7 @@
           @for(snapshot <- snapshots.rows) {
             <tr>
               <td><a href="@routes.SnapshotController.detail(snapshot.id)">@snapshot.date</a></td>
-              <td>@snapshot.total.setScale(2).bigDecimal.toPlainString</td>
+              <td>@views.formatters.Money.format(snapshot.total)</td>
             </tr>
           }
         </tbody>

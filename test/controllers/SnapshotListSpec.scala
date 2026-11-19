@@ -82,7 +82,7 @@ class SnapshotListSpec extends DbSpec:
       allRows shouldBe (0 until 45).map { i =>
         (
           date.minusDays(i.toLong).toString,
-          (BigDecimal(i) + BigDecimal("0.25")).setScale(2).toString,
+          s"£$i.25",
         )
       }.toList
       allRows.map(_._1).distinct.size shouldBe 45

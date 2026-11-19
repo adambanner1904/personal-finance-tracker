@@ -8,7 +8,7 @@
       <a class="button button-secondary" href="@routes.SnapshotController.confirmDelete(detail.snapshot.id)">Delete</a>
     </div>
   </div>
-  <p>Total: @detail.total.setScale(2).bigDecimal.toPlainString</p>
+  <p>Total: @views.formatters.Money.format(detail.total)</p>
   @detail.snapshot.notes.map { notes =>
     <p>Notes: @notes</p>
   }
@@ -20,7 +20,7 @@
           <tr>
             <td>@entry.institutionName</td>
             <td>@entry.accountName</td>
-            <td>@entry.balance.setScale(2).bigDecimal.toPlainString</td>
+            <td>@views.formatters.Money.format(entry.balance)</td>
           </tr>
         }
       </tbody>

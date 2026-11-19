@@ -76,7 +76,15 @@ class SnapshotManagementSpec extends DbSpec:
       val detail = get(routes.SnapshotController.detail(f.snapshot).url, f.cookie)
       status(detail) shouldBe OK
       val html = contentAsString(detail)
-      Seq("Bank", "First", "Second", "12.34", "-2.00", "10.34", "Original notes").foreach(
+      Seq(
+        "Bank",
+        "First",
+        "Second",
+        "<td>£12.34</td>",
+        "<td>−£2.00</td>",
+        "<p>Total: £10.34</p>",
+        "Original notes",
+      ).foreach(
         html should include(_),
       )
       html should include(s"href=\"${routes.SnapshotController.edit(f.snapshot).url}\"")
@@ -96,7 +104,30 @@ class SnapshotManagementSpec extends DbSpec:
       stored.entries.map(_.balance) shouldBe List(BigDecimal(0), BigDecimal("-3.21"))
       val updatedList = contentAsString(get(routes.SnapshotController.list().url, f.cookie))
       updatedList should include(date.minusDays(1).toString)
-      updatedList should include("-3.21")
+      updatedList should include("<td>−£3.21</td>")
+    }
+
+    "format large displayed amounts while keeping creation and editing inputs plain" in {
+      val f = setup()
+      status(
+        route(app, editRequest(f, date.toString, "12345.67", "-2345.67").withCSRFToken).value,
+      ) shouldBe SEE_OTHER
+      val detail = contentAsString(get(routes.SnapshotController.detail(f.snapshot).url, f.cookie))
+      detail should include("<td>£12,345.67</td>")
+      detail should include("<td>−£2,345.67</td>")
+      detail should include("<p>Total: £10,000.00</p>")
+      contentAsString(get(routes.SnapshotController.list().url, f.cookie)) should include(
+        "<td>£10,000.00</td>",
+      )
+      contentAsString(
+        get(routes.SnapshotController.confirmDelete(f.snapshot).url, f.cookie),
+      ) should include("<p>Total: £10,000.00</p>")
+      val edit = contentAsString(get(routes.SnapshotController.edit(f.snapshot).url, f.cookie))
+      edit should include("value=\"12345.67\"")
+      edit should include("value=\"-2345.67\"")
+      val create = contentAsString(get(routes.AddSnapshotController.get().url, f.cookie))
+      create should include("value=\"12345.67\"")
+      create should include("value=\"-2345.67\"")
     }
 
     "preserve raw amounts and their errors by account when names change the display order" in {
@@ -237,7 +268,7 @@ class SnapshotManagementSpec extends DbSpec:
       status(confirmation) shouldBe OK
       val html = contentAsString(confirmation)
       html should include(date.toString)
-      html should include("10.34")
+      html should include("<p>Total: £10.34</p>")
       html should include("cannot be undone")
       html should include(
         s"href=\"${routes.SnapshotController.detail(f.snapshot).url}\">Cancel</a>",

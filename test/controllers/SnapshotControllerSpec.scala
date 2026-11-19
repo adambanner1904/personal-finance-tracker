@@ -37,7 +37,7 @@ class SnapshotControllerSpec extends ControllerSpec with MockSnapshotService:
       status(result) shouldBe OK
       val html = contentAsString(result)
       html should include(date.toString)
-      html should include("-12.30")
+      html should include("<td>−£12.30</td>")
       html should include("<th>Total</th>")
       html should include(s"href=\"${routes.SnapshotController.detail(1L).url}\"")
       html should include(s"href=\"${routes.SnapshotController.list(Some("1")).url}\"")

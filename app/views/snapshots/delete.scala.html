@@ -6,7 +6,7 @@
 @layout.authenticated("Delete snapshot") {
   <h1>Delete snapshot?</h1>
   <p>Date: @detail.snapshot.date</p>
-  <p>Total: @detail.total.setScale(2).bigDecimal.toPlainString</p>
+  <p>Total: @views.formatters.Money.format(detail.total)</p>
   <p>This permanently deletes the snapshot and all its recorded amounts. This cannot be undone.</p>
   @form(routes.SnapshotController.delete(detail.snapshot.id)) {
     @CSRF.formField
