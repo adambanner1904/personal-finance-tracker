@@ -5,7 +5,7 @@
 
 @(account: Account, accountForm: Form[RenameAccountData])(implicit request: MessagesRequestHeader, flash: Flash)
 
-@layout.authenticated("Rename Account") {
+@layout.authenticated("Rename Account", "accounts") {
   <div class="page-header">
     <h1>Rename Account</h1>
   </div>

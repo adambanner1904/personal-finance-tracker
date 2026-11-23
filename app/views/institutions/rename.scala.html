@@ -6,7 +6,7 @@
 
 @(institution: Institution, institutionForm: Form[RenameInstitutionData])(implicit request: MessagesRequestHeader, flash: Flash)
 
-@layout.authenticated("Rename Institution") {
+@layout.authenticated("Rename Institution", "institutions") {
   <div class="page-header">
     <h1>Rename Institution</h1>
   </div>

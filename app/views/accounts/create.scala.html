@@ -5,7 +5,7 @@
 
 @(accountForm: Form[AddAccountData], institutions: List[Institution])(implicit request: MessagesRequestHeader, flash: Flash)
 
-@layout.authenticated("Add Account") {
+@layout.authenticated("Add Account", "accounts") {
   <div class="page-header">
     <h1>Add Account</h1>
   </div>

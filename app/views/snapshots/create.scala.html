@@ -3,7 +3,7 @@
 
 @(snapshotForm: Form[forms.snapshots.SnapshotLoadData], accounts: List[models.AccountWithInstitution])(implicit flash: Flash, request: MessagesRequestHeader)
 
-@layout.authenticated("Add a snapshot") {
+@layout.authenticated("Add a snapshot", "snapshots") {
 
     <h1>Add a Snapshot</h1>
 

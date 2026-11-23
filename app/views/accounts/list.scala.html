@@ -2,7 +2,7 @@
 
 @(accounts: List[AccountWithInstitution])(implicit flash: Flash, request: MessagesRequestHeader)
 
-@layout.authenticated("Accounts") {
+@layout.authenticated("Accounts", "accounts") {
   <div class="page-header">
     <h1>Accounts</h1>
     <div class="actions">

@@ -3,7 +3,7 @@
 
 @(institutions: List[Institution])(implicit flash: Flash, request: MessagesRequestHeader)
 
-@layout.authenticated("Institutions") {
+@layout.authenticated("Institutions", "institutions") {
   <div class="page-header">
     <h1>Institutions</h1>
     <div class="actions">

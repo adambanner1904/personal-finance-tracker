@@ -1,6 +1,6 @@
 @(detail: models.SnapshotDetail)(implicit flash: Flash)
 
-@layout.authenticated("Snapshot") {
+@layout.authenticated("Snapshot", "snapshots") {
   <div class="page-header">
     <h1>Snapshot: @detail.snapshot.date</h1>
     <div class="actions">

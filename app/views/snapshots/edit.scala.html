@@ -3,7 +3,7 @@
 
 @(detail: models.SnapshotDetail, snapshotForm: Form[forms.snapshots.SnapshotFormData])(implicit flash: Flash, request: MessagesRequestHeader)
 
-@layout.authenticated("Edit snapshot") {
+@layout.authenticated("Edit snapshot", "snapshots") {
   <h1>Edit snapshot: @detail.snapshot.date</h1>
   @form(routes.SnapshotController.save(detail.snapshot.id), Symbol("novalidate") -> "novalidate") {
     @CSRF.formField

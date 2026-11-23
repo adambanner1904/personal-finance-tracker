@@ -1,11 +1,11 @@
-@()
+@(activeSection: String)
 
 <nav class="navbar">
     <ul class="nav-links nav-links-left">
-        <li><a href="/dashboard" class="is-active">Dashboard</a></li>
-        <li><a href="/snapshots">Snapshots</a></li>
-        <li><a href="/accounts">Accounts</a></li>
-        <li><a href="/institutions">Institutions</a></li>
+        <li><a href="@routes.HomeController.home()" class="@if(activeSection == "dashboard"){is-active}">Dashboard</a></li>
+        <li><a href="/snapshots" class="@if(activeSection == "snapshots"){is-active}">Snapshots</a></li>
+        <li><a href="/accounts" class="@if(activeSection == "accounts"){is-active}">Accounts</a></li>
+        <li><a href="/institutions" class="@if(activeSection == "institutions"){is-active}">Institutions</a></li>
     </ul>
 
     <ul class="nav-links nav-links-right">

@@ -3,7 +3,7 @@
 
 @(detail: models.SnapshotDetail)(implicit flash: Flash, request: MessagesRequestHeader)
 
-@layout.authenticated("Delete snapshot") {
+@layout.authenticated("Delete snapshot", "snapshots") {
   <h1>Delete snapshot?</h1>
   <p>Date: @detail.snapshot.date</p>
   <p>Total: @views.formatters.Money.format(detail.total)</p>
