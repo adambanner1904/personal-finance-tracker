@@ -15,7 +15,7 @@ class AccountRepository @Inject():
 
   def list(userId: Long): ConnectionIO[List[AccountWithInstitution]] =
     sql"""
-        select i.name, a.id, a.institution_id, a.name, a.archived_at, a.created_at, a.updated_at
+        select i.name, a.id, a.institution_id, a.name, a.category, a.archived_at, a.created_at, a.updated_at
         from accounts a
         join institutions i on i.id = a.institution_id
         where i.user_id = $userId
@@ -28,7 +28,7 @@ class AccountRepository @Inject():
 
   def listWithLastestBalance(userId: Long): ConnectionIO[List[AccountWithLatestBalance]] =
     sql"""
-        select i.name, null, a.id, a.institution_id, a.name, a.archived_at, a.created_at, a.updated_at
+        select i.name, null, a.id, a.institution_id, a.name, a.category, a.archived_at, a.created_at, a.updated_at
         from accounts as a
         join institutions as i
         on i.id = a.institution_id
@@ -45,7 +45,7 @@ class AccountRepository @Inject():
     date: LocalDate,
   ): ConnectionIO[List[AccountWithLatestBalance]] =
     sql"""
-        select i.name, latest.balance, a.id, a.institution_id, a.name, a.archived_at, a.created_at, a.updated_at
+        select i.name, latest.balance, a.id, a.institution_id, a.name, a.category, a.archived_at, a.created_at, a.updated_at
         from accounts a
         join institutions i on i.id = a.institution_id
         left join lateral (
@@ -68,7 +68,7 @@ class AccountRepository @Inject():
 
   def listArchived(userId: Long): ConnectionIO[List[AccountWithInstitution]] =
     sql"""
-        select i.name, a.id, a.institution_id, a.name, a.archived_at, a.created_at, a.updated_at
+        select i.name, a.id, a.institution_id, a.name, a.category, a.archived_at, a.created_at, a.updated_at
         from accounts a
         join institutions i on i.id = a.institution_id
         where i.user_id = $userId
@@ -81,17 +81,17 @@ class AccountRepository @Inject():
 
   def findById(accountId: Long, userId: Long): ConnectionIO[Option[Account]] =
     sql"""
-        select a.id, a.institution_id, a.name, a.archived_at, a.created_at, a.updated_at
+        select a.id, a.institution_id, a.name, a.category, a.archived_at, a.created_at, a.updated_at
         from accounts a
         join institutions i on i.id = a.institution_id
         where a.id = $accountId
           and i.user_id = $userId
     """.query[Account].option
 
-  def insert(institutionId: Long, userId: Long, name: String): ConnectionIO[Option[Long]] =
+  def insert(institutionId: Long, userId: Long, name: String, category: Category): ConnectionIO[Option[Long]] =
     OrderLock.forUser(userId) *> sql"""
-        insert into accounts (institution_id, name, sort_order)
-        select i.id, $name,
+        insert into accounts (institution_id, name, category, sort_order)
+        select i.id, $name, $category,
           (select coalesce(max(a.sort_order), 0) + 1 from accounts a where a.institution_id = i.id)
         from institutions i
         where i.id = $institutionId
@@ -133,10 +133,10 @@ class AccountRepository @Inject():
           yield saved
     yield result
 
-  def rename(accountId: Long, userId: Long, newName: String): ConnectionIO[Boolean] =
+  def update(accountId: Long, userId: Long, name: String, category: Category): ConnectionIO[Boolean] =
     sql"""
         update accounts a
-        set name = $newName
+        set name = $name, category = $category
         from institutions i
         where a.institution_id = i.id
           and a.id = $accountId

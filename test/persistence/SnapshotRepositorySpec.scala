@@ -24,8 +24,8 @@ class SnapshotRepositorySpec extends DbSpec:
   private def setup(): (Long, Long, Long) =
     val userId        = insertTestUser()
     val institutionId = institutionRepo.insert("Bank", userId).execute.value
-    val first         = accountRepo.insert(institutionId, userId, "First").execute.value
-    val second        = accountRepo.insert(institutionId, userId, "Second").execute.value
+    val first         = accountRepo.insert(institutionId, userId, "First", models.Category.LiquidCapital).execute.value
+    val second        = accountRepo.insert(institutionId, userId, "Second", models.Category.LiquidCapital).execute.value
     (userId, first, second)
 
   private def data(first: Long, second: Long) = SnapshotFormData(
@@ -112,7 +112,7 @@ class SnapshotRepositorySpec extends DbSpec:
           .execute shouldBe a[Saved]
       val otherUser = insertTestUser("list-other@example.com")
       val bank      = inject[InstitutionRepository].insert("Other", otherUser).execute.value
-      val account   = accountRepo.insert(bank, otherUser, "Other").execute.value
+      val account   = accountRepo.insert(bank, otherUser, "Other", models.Category.LiquidCapital).execute.value
       repo
         .create(
           otherUser,
@@ -163,7 +163,7 @@ class SnapshotRepositorySpec extends DbSpec:
 
       val otherUser    = insertTestUser("other@example.com")
       val institution  = institutionRepo.insert("Other bank", otherUser).execute.value
-      val otherAccount = accountRepo.insert(institution, otherUser, "Other account").execute.value
+      val otherAccount = accountRepo.insert(institution, otherUser, "Other account", models.Category.LiquidCapital).execute.value
       repo
         .create(
           otherUser,
@@ -177,9 +177,9 @@ class SnapshotRepositorySpec extends DbSpec:
       val (userId, first, second) = setup()
       val otherUser               = insertTestUser("other@example.com")
       val institution             = institutionRepo.insert("Other bank", otherUser).execute.value
-      val foreign = accountRepo.insert(institution, otherUser, "Foreign account").execute.value
+      val foreign = accountRepo.insert(institution, otherUser, "Foreign account", models.Category.LiquidCapital).execute.value
       val ownedInstitution = accountRepo.findById(first, userId).execute.value.institutionId
-      val archived = accountRepo.insert(ownedInstitution, userId, "Archived account").execute.value
+      val archived = accountRepo.insert(ownedInstitution, userId, "Archived account", models.Category.LiquidCapital).execute.value
       accountRepo.archive(archived, userId).execute
       val original   = data(first, second)
       val badEntries = List(
@@ -199,7 +199,7 @@ class SnapshotRepositorySpec extends DbSpec:
       val (userId, first, second) = setup()
       val original                = data(first, second)
       val institution             = accountRepo.findById(first, userId).execute.value.institutionId
-      val added  = accountRepo.insert(institution, userId, "New account").execute.value
+      val added  = accountRepo.insert(institution, userId, "New account", models.Category.LiquidCapital).execute.value
       val result = repo.create(userId, original).execute
       result shouldBe a[AccountsChanged]
       result.asInstanceOf[AccountsChanged].accounts.map(_.account.id) should contain(added)
@@ -262,7 +262,7 @@ class SnapshotRepositorySpec extends DbSpec:
         ready.await(10, TimeUnit.SECONDS) shouldBe true
         val mutations = List(
           accountRepo.archive(first, userId).void,
-          accountRepo.insert(institution, userId, "Concurrent new account").void,
+          accountRepo.insert(institution, userId, "Concurrent new account", models.Category.LiquidCapital).void,
         )
         for mutation <- mutations do
           val blocked =

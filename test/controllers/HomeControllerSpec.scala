@@ -12,14 +12,14 @@ import scala.concurrent.duration.*
 
 import basespecs.ControllerSpec
 import helpers.AuthHelpers.requestWithSession
-import mocks.MockAuthService
+import mocks.{MockAuthService, MockSnapshotService}
 import org.mockito.Mockito.when
 
-class HomeControllerSpec extends ControllerSpec with MockAuthService:
+class HomeControllerSpec extends ControllerSpec with MockAuthService with MockSnapshotService:
 
   val authenticatedAction = new AuthenticatedAction(mockAuthService, messagesApi, bp)
 
-  val controller = new HomeController(mcc, authenticatedAction)
+  val controller = new HomeController(mcc, authenticatedAction, mockSnapshotService)
 
   val indexRequest = FakeRequest(GET, "/")
   val index        = controller.index().apply(indexRequest)
@@ -65,7 +65,8 @@ class HomeControllerSpec extends ControllerSpec with MockAuthService:
       val sessionId = UUID.randomUUID()
       mockGetSession(sessionId, userId = 1L, expiresAt = Time.now + 30.minutes)
 
+      when(mockSnapshotService.overview(1L)).thenReturn(models.SnapshotOverview(None, None))
       val homePage = getHomePage(Some(sessionId.toString))
       status(homePage) shouldBe OK
       contentType(homePage) shouldBe Some("text/html")
-      contentAsString(homePage) should include("You are logged in")
+      contentAsString(homePage) should include("No snapshots yet")

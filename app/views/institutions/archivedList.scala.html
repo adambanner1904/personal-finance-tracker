@@ -18,18 +18,12 @@
         <thead>
           <tr>
             <th>Name</th>
-            <th></th>
           </tr>
         </thead>
         <tbody>
           @for(institution <- institutions) {
             <tr>
-              <td>@institution.name</td>
-              <td>
-                <div class="actions">
-                  <a class="button button-secondary" href="@routes.InstitutionsController.unarchive(institution.id)">Unarchive</a>
-                </div>
-              </td>
+              <td><a href="@routes.InstitutionsController.detail(institution.id)">@institution.name</a></td>
             </tr>
           }
         </tbody>

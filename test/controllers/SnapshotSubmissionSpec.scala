@@ -24,7 +24,7 @@ class SnapshotSubmissionSpec extends DbSpec:
     val userId      = insertTestUser()
     val sessionId   = sessionRepo.insert(userId, validSession.expiresAt).execute
     val institution = institutionRepo.insert("Bank", userId).execute.value
-    val account     = accountRepo.insert(institution, userId, "Current").execute.value
+    val account     = accountRepo.insert(institution, userId, "Current", models.Category.LiquidCapital).execute.value
     (userId, account, Cookie("session-id", sessionId.toString))
 
   private def submission(account: Long, cookie: Cookie, balance: String = "-12.34") =
@@ -114,7 +114,7 @@ class SnapshotSubmissionSpec extends DbSpec:
       val (_, account, cookie) = setup()
       val otherUser            = insertTestUser("other@example.com")
       val institution          = institutionRepo.insert("Other bank", otherUser).execute.value
-      val foreign              = accountRepo.insert(institution, otherUser, "Foreign").execute.value
+      val foreign              = accountRepo.insert(institution, otherUser, "Foreign", models.Category.LiquidCapital).execute.value
       val foreignResult        = route(app, submission(foreign, cookie).withCSRFToken).value
       status(foreignResult) shouldBe BAD_REQUEST
       contentAsString(foreignResult) should include("Review the updated list")

@@ -25,17 +25,17 @@ class AccountServiceSpec extends ServiceSpec with MockAccountRepository with Fak
       mockListAccounts(validUserId, currentAccountWithInstitution)
       mockListArchivedAccounts(validUserId, archivedAccountWithInstitution)
       mockFindAccount(currentAccount.id, validUserId)(Some(currentAccount))
-      mockInsertAccount(currentAccount.institutionId, validUserId, currentAccount.name)(Some(currentAccount.id))
-      mockRenameAccount(currentAccount.id, validUserId, "Renamed")(true)
+      mockInsertAccount(currentAccount.institutionId, validUserId, currentAccount.name, models.Category.LiquidCapital)(Some(currentAccount.id))
+      mockUpdateAccount(currentAccount.id, validUserId, "Renamed", models.Category.HouseDeposit)(true)
       mockArchiveAccount(currentAccount.id, validUserId)(Some(currentAccount.name))
       mockUnarchiveAccount(archivedAccount.id, validUserId)(Some(archivedAccount.name))
 
       accountService.listAccounts(validUserId) shouldBe List(currentAccountWithInstitution)
       accountService.listArchivedAccounts(validUserId) shouldBe List(archivedAccountWithInstitution)
       accountService.findById(currentAccount.id, validUserId) shouldBe Some(currentAccount)
-      accountService.addAccount(currentAccount.institutionId, validUserId, currentAccount.name) shouldBe
+      accountService.addAccount(currentAccount.institutionId, validUserId, currentAccount.name, models.Category.LiquidCapital) shouldBe
         Some(currentAccount.id)
-      accountService.renameAccount(currentAccount.id, validUserId, "Renamed") shouldBe true
+      accountService.updateAccount(currentAccount.id, validUserId, "Renamed", models.Category.HouseDeposit) shouldBe true
       accountService.archiveAccount(currentAccount.id, validUserId) shouldBe Some(currentAccount.name)
       accountService.unarchiveAccount(archivedAccount.id, validUserId) shouldBe Some(archivedAccount.name)
     }

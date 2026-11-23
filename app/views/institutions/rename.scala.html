@@ -6,9 +6,9 @@
 
 @(institution: Institution, institutionForm: Form[RenameInstitutionData])(implicit request: MessagesRequestHeader, flash: Flash)
 
-@layout.authenticated("Rename Institution", "institutions") {
+@layout.authenticated("Edit Institution", "institutions") {
   <div class="page-header">
-    <h1>Rename Institution</h1>
+    <h1>Edit Institution</h1>
   </div>
 
   @form(action = routes.RenameInstitutionController.post(institution.id), Symbol("class") -> "form-section") {
@@ -19,7 +19,8 @@
       Symbol("class") -> "form-field",
       Symbol("maxlength") -> "300"
     )
-    <input type="submit" value="Submit">
+    <input type="submit" value="Save">
+    <a href="@routes.InstitutionsController.detail(institution.id)">Cancel</a>
   }
 
 }

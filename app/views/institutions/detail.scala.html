@@ -1,0 +1,21 @@
+@(institution: models.Institution)(implicit flash: Flash)
+
+@layout.authenticated("Institution", "institutions") {
+  <div class="page-header">
+    <h1>@institution.name</h1>
+    <div class="actions">
+      <a class="button button-primary" href="@routes.RenameInstitutionController.get(institution.id)">Edit</a>
+      @if(institution.archivedAt.isDefined) {
+        <a class="button button-secondary" href="@routes.InstitutionsController.unarchive(institution.id)">Unarchive</a>
+      } else {
+        <a class="button button-secondary" href="@routes.InstitutionsController.archive(institution.id)">Archive</a>
+      }
+    </div>
+  </div>
+  <p>Status: @if(institution.archivedAt.isDefined) {Archived} else {Active}</p>
+  @if(institution.archivedAt.isDefined) {
+    <a href="@routes.InstitutionsController.archived()">Back to archived institutions</a>
+  } else {
+    <a href="@routes.InstitutionsController.list()">Back to institutions</a>
+  }
+}

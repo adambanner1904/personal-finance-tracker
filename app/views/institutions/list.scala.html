@@ -24,20 +24,13 @@
             <tr>
               <th scope="col">Order</th>
               <th>Name</th>
-              <th></th>
             </tr>
           </thead>
           <tbody data-order-list>
             @for((institution, index) <- institutions.zipWithIndex) {
               <tr data-order-id="@institution.id">
                 <td>@components.orderControls(institution.name, index, institutions.size)</td>
-                <td>@{institution.name}</td>
-                <td>
-                  <div class="actions">
-                    <a class="button button-secondary" href="@routes.RenameInstitutionController.get(institution.id)">Rename</a>
-                    <a class="button button-secondary" href="@routes.InstitutionsController.archive(institution.id)">Archive</a>
-                  </div>
-                </td>
+                <td><a href="@routes.InstitutionsController.detail(institution.id)">@institution.name</a></td>
               </tr>
             }
           </tbody>

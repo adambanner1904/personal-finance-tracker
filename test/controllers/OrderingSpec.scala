@@ -33,9 +33,9 @@ class OrderingSpec extends DbSpec:
     val session   = sessions.insert(user, validSession.expiresAt).execute
     val bank      = institutions.insert("Z Bank", user).execute.value
     val otherBank = institutions.insert("A Bank", user).execute.value
-    val savings   = accounts.insert(bank, user, "Savings").execute.value
-    val current   = accounts.insert(bank, user, "Current").execute.value
-    val other     = accounts.insert(otherBank, user, "Other account").execute.value
+    val savings   = accounts.insert(bank, user, "Savings", models.Category.LiquidCapital).execute.value
+    val current   = accounts.insert(bank, user, "Current", models.Category.LiquidCapital).execute.value
+    val other     = accounts.insert(otherBank, user, "Other account", models.Category.LiquidCapital).execute.value
     Fixture(user, Cookie("session-id", session.toString), bank, otherBank, savings, current, other)
 
   private def post(url: String, cookie: Cookie, ids: Seq[Long]) =
@@ -59,7 +59,7 @@ class OrderingSpec extends DbSpec:
     "render creation order, grouped accounts and controls only on active management pages" in {
       val f               = setup()
       val institutionPage = get(routes.InstitutionsController.list().url, f.cookie)
-      order(institutionPage, ">Z Bank</td>", ">A Bank</td>")
+      order(institutionPage, ">Z Bank</a></td>", ">A Bank</a></td>")
       institutionPage should include("data-order-move=\"-1\"")
       institutionPage should include("class=\"order-handle\"")
       institutionPage should include("name=\"csrfToken\"")
@@ -67,8 +67,8 @@ class OrderingSpec extends DbSpec:
       order(
         accountPage,
         s"<h2 id=\"institution-${f.bank}\">Z Bank</h2>",
-        ">Savings</td>",
-        ">Current</td>",
+        ">Savings</a></td>",
+        ">Current</a></td>",
         s"<h2 id=\"institution-${f.otherBank}\">A Bank</h2>",
       )
       accountPage should include(routes.AccountsController.reorder(f.bank).url)
@@ -88,7 +88,7 @@ class OrderingSpec extends DbSpec:
         "You don't have any active accounts yet.",
       )
       val bank = institutions.insert("Only bank", user).execute.value
-      accounts.insert(bank, user, "Only account").execute.value
+      accounts.insert(bank, user, "Only account", models.Category.LiquidCapital).execute.value
       for url <- List(
           routes.InstitutionsController.list().url,
           routes.AccountsController.list().url,
@@ -143,10 +143,10 @@ class OrderingSpec extends DbSpec:
       order(
         accountPage,
         ">A Bank</h2>",
-        ">Other account</td>",
+        ">Other account</a></td>",
         ">Z Bank</h2>",
-        ">Current</td>",
-        ">Savings</td>",
+        ">Current</a></td>",
+        ">Savings</a></td>",
       )
       val create = get(routes.AddSnapshotController.get().url, f.cookie)
       order(
@@ -191,7 +191,7 @@ class OrderingSpec extends DbSpec:
     "reject invalid sets and cross-institution moves without changing the order" in {
       val f        = setup()
       val foreign  = setup("foreign@example.com")
-      val archived = accounts.insert(f.bank, f.user, "Archived").execute.value
+      val archived = accounts.insert(f.bank, f.user, "Archived", models.Category.LiquidCapital).execute.value
       accounts.archive(archived, f.user).execute
       for ids <- List(
           Seq(f.savings),
@@ -237,7 +237,7 @@ class OrderingSpec extends DbSpec:
         f.otherAccount,
       )
       // A newly added account makes an already-open list stale.
-      accounts.insert(f.bank, f.user, "New account").execute.value
+      accounts.insert(f.bank, f.user, "New account", models.Category.LiquidCapital).execute.value
       status(
         route(
           app,

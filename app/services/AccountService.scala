@@ -34,11 +34,11 @@ class AccountService @Inject() (implicit
   def findById(accountId: Long, userId: Long): Option[Account] =
     accountRepo.findById(accountId, userId).execute
 
-  def addAccount(institutionId: Long, userId: Long, name: String): Option[Long] =
-    accountRepo.insert(institutionId, userId, name).execute
+  def addAccount(institutionId: Long, userId: Long, name: String, category: Category): Option[Long] =
+    accountRepo.insert(institutionId, userId, name, category).execute
 
-  def renameAccount(accountId: Long, userId: Long, newName: String): Boolean =
-    accountRepo.rename(accountId, userId, newName).execute
+  def updateAccount(accountId: Long, userId: Long, name: String, category: Category): Boolean =
+    accountRepo.update(accountId, userId, name, category).execute
 
   def archiveAccount(accountId: Long, userId: Long): Option[String] =
     accountRepo.archive(accountId, userId).execute

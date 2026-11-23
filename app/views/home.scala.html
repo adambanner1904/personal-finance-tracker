@@ -1,5 +1,47 @@
-@()(implicit flash: Flash)
+@(overview: models.SnapshotOverview)(implicit flash: Flash)
 
-@layout.authenticated("Welcome to Play", "dashboard") {
-  <h1>You are logged in!</h1>
+@layout.authenticated("Overview", "dashboard") {
+  <div class="page-header">
+    <h1>Overview</h1>
+    <div class="actions">
+      <a class="button button-primary" href="@routes.AddSnapshotController.get()">Record a snapshot</a>
+      <a class="button button-secondary" href="@routes.SnapshotController.list()">Snapshot history</a>
+    </div>
+  </div>
+  @overview.latest match {
+    case None => {
+      <p>No snapshots yet. Record your first snapshot to see your balances.</p>
+    }
+    case Some(latest) => {
+      <p>Latest snapshot: <a href="@routes.SnapshotController.detail(latest.snapshot.id)">@latest.snapshot.date</a></p>
+      <p>Total: @views.formatters.Money.format(latest.total)</p>
+      @components.categoryTotals(latest)
+      @overview.previous.map { previous =>
+        <section aria-labelledby="snapshot-changes">
+          <h2 id="snapshot-changes">Changes since @previous.snapshot.date</h2>
+          @overview.totalChange.map { change =>
+            <p>Overall change: @views.formatters.Money.signed(change)</p>
+          }
+          @overview.categoryChanges match {
+            case Some(changes) => {
+              <dl>
+                @for((category, change) <- changes) {
+                  <dt>@category.label</dt><dd>@views.formatters.Money.signed(change)</dd>
+                }
+              </dl>
+            }
+            case None => {
+              <p>Category changes are unavailable until accounts in both snapshots are classified:</p>
+              <ul>
+                @for(account <- overview.unclassifiedAccounts) {
+                  <li><a href="@routes.RenameAccountController.get(account.accountId)">@account.institutionName — @account.accountName</a></li>
+                }
+              </ul>
+            }
+          }
+          <p>Changes compare recorded balances, not investment returns.</p>
+        </section>
+      }
+    }
+  }
 }

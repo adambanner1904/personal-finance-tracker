@@ -22,11 +22,11 @@ trait MockAccountRepository extends MockitoSugar:
   def mockFindAccount(accountId: Long, userId: Long)(account: Option[Account]): Unit =
     when(mockAccountRepository.findById(accountId, userId)).thenReturn(pure(account))
 
-  def mockInsertAccount(institutionId: Long, userId: Long, name: String)(id: Option[Long]): Unit =
-    when(mockAccountRepository.insert(institutionId, userId, name)).thenReturn(pure(id))
+  def mockInsertAccount(institutionId: Long, userId: Long, name: String, category: models.Category)(id: Option[Long]): Unit =
+    when(mockAccountRepository.insert(institutionId, userId, name, category)).thenReturn(pure(id))
 
-  def mockRenameAccount(accountId: Long, userId: Long, name: String)(updated: Boolean): Unit =
-    when(mockAccountRepository.rename(accountId, userId, name)).thenReturn(pure(updated))
+  def mockUpdateAccount(accountId: Long, userId: Long, name: String, category: models.Category)(updated: Boolean): Unit =
+    when(mockAccountRepository.update(accountId, userId, name, category)).thenReturn(pure(updated))
 
   def mockArchiveAccount(accountId: Long, userId: Long)(name: Option[String]): Unit =
     when(mockAccountRepository.archive(accountId, userId)).thenReturn(pure(name))

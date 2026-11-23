@@ -24,7 +24,7 @@ class NavigationSpec extends DbSpec:
     val user            = insertTestUser()
     val session         = sessions.insert(user, validSession.expiresAt).execute
     val institution     = institutions.insert("Bank", user).execute.value
-    val account         = accounts.insert(institution, user, "Current").execute.value
+    val account         = accounts.insert(institution, user, "Current", models.Category.LiquidCapital).execute.value
     val Saved(snapshot) = snapshots
       .create(
         user,
@@ -63,10 +63,12 @@ class NavigationSpec extends DbSpec:
         routes.SnapshotController.edit(f.snapshot).url            -> "Snapshots",
         routes.SnapshotController.confirmDelete(f.snapshot).url   -> "Snapshots",
         routes.AccountsController.list().url                      -> "Accounts",
+        routes.AccountsController.detail(f.account).url           -> "Accounts",
         routes.AccountsController.archived().url                  -> "Accounts",
         routes.AddAccountController.get().url                     -> "Accounts",
         routes.RenameAccountController.get(f.account).url         -> "Accounts",
         routes.InstitutionsController.list().url                  -> "Institutions",
+        routes.InstitutionsController.detail(f.institution).url    -> "Institutions",
         routes.InstitutionsController.archived().url              -> "Institutions",
         routes.AddInstitutionController.get().url                 -> "Institutions",
         routes.RenameInstitutionController.get(f.institution).url -> "Institutions",

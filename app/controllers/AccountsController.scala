@@ -4,7 +4,7 @@ import javax.inject.{Inject, Singleton}
 
 import action.*
 import play.api.mvc.*
-import services.AccountService
+import services.{AccountService, InstitutionService}
 import forms.ordering.ReorderForm
 import models.ReorderResult
 import play.api.libs.json.Json
@@ -13,11 +13,22 @@ import play.api.libs.json.Json
 class AccountsController @Inject() (
   authenticatedAction: UserAction,
   accountService: AccountService,
+  institutionService: InstitutionService,
   val mcc: MessagesControllerComponents,
 ) extends MessagesAbstractController(mcc):
 
   def list() = authenticatedAction { implicit request: UserRequest[?] =>
     Ok(views.html.accounts.list(accountService.listAccounts(request.userId)))
+  }
+
+  def detail(accountId: Long) = authenticatedAction { implicit request: UserRequest[?] =>
+    val detail = for
+      account <- accountService.findById(accountId, request.userId)
+      institution <- institutionService.findById(account.institutionId, request.userId)
+    yield (account, institution)
+    detail match
+      case Some((account, institution)) => Ok(views.html.accounts.detail(account, institution))
+      case None => NotFound
   }
 
   def reorder(institutionId: Long) = authenticatedAction { implicit request: UserRequest[?] =>

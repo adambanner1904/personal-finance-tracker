@@ -1,0 +1,22 @@
+@(detail: models.SnapshotDetail)
+
+<section aria-labelledby="category-totals">
+  <h2 id="category-totals">Category totals</h2>
+  @detail.categoryTotals match {
+    case Some(totals) => {
+      <dl>
+        @for((category, total) <- totals) {
+          <dt>@category.label</dt><dd>@views.formatters.Money.format(total)</dd>
+        }
+      </dl>
+    }
+    case None => {
+      <p>Category totals are incomplete. Classify these accounts to see the breakdown:</p>
+      <ul>
+        @for(account <- detail.unclassifiedAccounts) {
+          <li><a href="@routes.RenameAccountController.get(account.accountId)">@account.institutionName — @account.accountName</a></li>
+        }
+      </ul>
+    }
+  }
+</section>

@@ -7,6 +7,7 @@ trait FakeAccounts:
     id = 1L,
     institutionId = 1L,
     name = "Current Account",
+    category = Some(models.Category.LiquidCapital),
     archivedAt = None,
     createdAt = Time.now,
     updatedAt = Time.now,

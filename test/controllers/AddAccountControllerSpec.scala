@@ -46,11 +46,11 @@ class AddAccountControllerSpec
 
     "create an account for a valid institution" in {
       mockListInstitutions(validUserId, halifax)
-      mockAddAccount(halifax.id, validUserId, currentAccount.name)(Some(currentAccount.id))
+      mockAddAccount(halifax.id, validUserId, currentAccount.name, models.Category.LiquidCapital)(Some(currentAccount.id))
       val request = fakeUserRequest(
         validSession,
         routes.AddAccountController.post().url,
-        Some(Map("institutionId" -> halifax.id.toString, "name" -> currentAccount.name)),
+        Some(Map("institutionId" -> halifax.id.toString, "name" -> currentAccount.name, "category" -> "LiquidCapital")),
       )
 
       val result = controller.post().apply(request)
@@ -71,11 +71,11 @@ class AddAccountControllerSpec
       status(blankNameResult) shouldBe BAD_REQUEST
       contentAsString(blankNameResult) should include("This field is required")
 
-      mockAddAccount(999L, validUserId, currentAccount.name)(None)
+      mockAddAccount(999L, validUserId, currentAccount.name, models.Category.LiquidCapital)(None)
       val forgedInstitutionRequest = fakeUserRequest(
         validSession,
         routes.AddAccountController.post().url,
-        Some(Map("institutionId" -> "999", "name" -> currentAccount.name)),
+        Some(Map("institutionId" -> "999", "name" -> currentAccount.name, "category" -> "LiquidCapital")),
       )
       val forgedInstitutionResult = controller.post().apply(forgedInstitutionRequest)
 

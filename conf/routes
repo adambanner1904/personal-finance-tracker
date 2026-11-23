@@ -24,6 +24,7 @@ GET    /institutions/:id/unarchive  controllers.InstitutionsController.unarchive
 
 GET    /institutions/new            controllers.AddInstitutionController.get()
 POST   /institutions/new            controllers.AddInstitutionController.post()
+GET    /institutions/:id            controllers.InstitutionsController.detail(id: Long)
 
 GET    /institutions/:id/rename     controllers.RenameInstitutionController.get(id: Long)
 POST   /institutions/:id/rename     controllers.RenameInstitutionController.post(id: Long)
@@ -37,6 +38,7 @@ GET     /accounts/:id/unarchive         controllers.AccountsController.unarchive
 
 GET     /accounts/new                   controllers.AddAccountController.get()
 POST    /accounts/new                   controllers.AddAccountController.post()
+GET     /accounts/:id                   controllers.AccountsController.detail(id: Long)
 
 GET     /accounts/:id/rename            controllers.RenameAccountController.get(id: Long)
 POST    /accounts/:id/rename            controllers.RenameAccountController.post(id: Long)

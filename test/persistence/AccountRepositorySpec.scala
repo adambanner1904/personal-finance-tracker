@@ -31,13 +31,13 @@ class AccountRepositorySpec extends DbSpec:
       val halifax            = insertInstitution("Halifax", userId)
       val starling           = insertInstitution("Starling", userId)
       val foreignInstitution = insertInstitution("Other Bank", otherUserId)
-      val savings            = accountRepo.insert(halifax, userId, "Savings").execute.value
-      val current            = accountRepo.insert(halifax, userId, "Current").execute.value
-      val noHistory          = accountRepo.insert(starling, userId, "No history").execute.value
-      val futureOnly         = accountRepo.insert(starling, userId, "Future only").execute.value
-      val archived           = accountRepo.insert(halifax, userId, "Archived").execute.value
+      val savings            = accountRepo.insert(halifax, userId, "Savings", models.Category.LiquidCapital).execute.value
+      val current            = accountRepo.insert(halifax, userId, "Current", models.Category.LiquidCapital).execute.value
+      val noHistory          = accountRepo.insert(starling, userId, "No history", models.Category.LiquidCapital).execute.value
+      val futureOnly         = accountRepo.insert(starling, userId, "Future only", models.Category.LiquidCapital).execute.value
+      val archived           = accountRepo.insert(halifax, userId, "Archived", models.Category.LiquidCapital).execute.value
       val foreignAccount     =
-        accountRepo.insert(foreignInstitution, otherUserId, "Foreign").execute.value
+        accountRepo.insert(foreignInstitution, otherUserId, "Foreign", models.Category.LiquidCapital).execute.value
       accountRepo.archive(archived, userId).execute
       val date    = LocalDate.of(2026, 5, 10)
       val latest  = insertSnapshot(userId, date.minusDays(1))
@@ -80,9 +80,9 @@ class AccountRepositorySpec extends DbSpec:
       val session    = createUserSession()
       val starlingId = insertInstitution("Starling", session.userId)
       val halifaxId  = insertInstitution("Halifax", session.userId)
-      accountRepo.insert(starlingId, session.userId, "Current").execute.value
-      accountRepo.insert(halifaxId, session.userId, "Savings").execute.value
-      accountRepo.insert(halifaxId, session.userId, "Current").execute.value
+      accountRepo.insert(starlingId, session.userId, "Current", models.Category.LiquidCapital).execute.value
+      accountRepo.insert(halifaxId, session.userId, "Savings", models.Category.LiquidCapital).execute.value
+      accountRepo.insert(halifaxId, session.userId, "Current", models.Category.LiquidCapital).execute.value
 
       val accounts = accountRepo.list(session.userId).execute
 
@@ -98,12 +98,12 @@ class AccountRepositorySpec extends DbSpec:
       val institutionId      = insertInstitution("My Bank", session.userId)
       val otherUserId        = insertTestUser("other@example.com")
       val otherInstitutionId = insertInstitution("Other Bank", otherUserId)
-      val accountId = accountRepo.insert(institutionId, session.userId, "My Account").execute.value
+      val accountId = accountRepo.insert(institutionId, session.userId, "My Account", models.Category.LiquidCapital).execute.value
       val otherAccountId =
-        accountRepo.insert(otherInstitutionId, otherUserId, "Other Account").execute.value
+        accountRepo.insert(otherInstitutionId, otherUserId, "Other Account", models.Category.LiquidCapital).execute.value
 
       accountRepo.findById(accountId, session.userId).execute.value.name shouldBe "My Account"
-      accountRepo.rename(accountId, session.userId, "Renamed Account").execute shouldBe true
+      accountRepo.update(accountId, session.userId, "Renamed Account", models.Category.HouseDeposit).execute shouldBe true
       accountRepo.archive(accountId, session.userId).execute shouldBe Some("Renamed Account")
 
       accountRepo.list(session.userId).execute shouldBe empty
@@ -112,10 +112,27 @@ class AccountRepositorySpec extends DbSpec:
         "Renamed Account",
       )
       accountRepo.findById(otherAccountId, session.userId).execute shouldBe None
-      accountRepo.rename(otherAccountId, session.userId, "Stolen").execute shouldBe false
+      accountRepo.update(otherAccountId, session.userId, "Stolen", models.Category.HouseDeposit).execute shouldBe false
       accountRepo.archive(otherAccountId, session.userId).execute shouldBe None
       accountRepo.unarchive(accountId, session.userId).execute shouldBe Some("Renamed Account")
       accountRepo.list(session.userId).execute.map(_.account.id) shouldBe List(accountId)
+    }
+
+    "round-trip all categories, preserve legacy nulls and reject unsupported stored values" in {
+      val user = insertTestUser()
+      val bank = insertInstitution("Bank", user)
+      for category <- models.Category.values do
+        val id = accountRepo.insert(bank, user, category.label, category).execute.value
+        accountRepo.findById(id, user).execute.value.category shouldBe Some(category)
+      val legacy = sql"insert into accounts (institution_id, name, sort_order) values ($bank, 'Legacy', 5) returning id"
+        .query[Long].unique.execute
+      accountRepo.findById(legacy, user).execute.value.category shouldBe None
+      val unsupported = scala.util.Try(
+        sql"update accounts set category = 'Unsupported' where id = $legacy".update.run.execute,
+      )
+      unsupported.isFailure shouldBe true
+      unsupported.failed.get.asInstanceOf[java.sql.SQLException].getSQLState shouldBe "23514"
+      accountRepo.findById(legacy, user).execute.value.category shouldBe None
     }
 
     "reject creation under a missing, foreign, or archived institution" in {
@@ -125,10 +142,10 @@ class AccountRepositorySpec extends DbSpec:
       val archivedInstitutionId = insertInstitution("Archived Bank", session.userId)
       institutionRepo.archive(archivedInstitutionId, session.userId).execute
 
-      accountRepo.insert(999L, session.userId, "Missing Parent").execute shouldBe None
-      accountRepo.insert(otherInstitutionId, session.userId, "Foreign Parent").execute shouldBe None
+      accountRepo.insert(999L, session.userId, "Missing Parent", models.Category.LiquidCapital).execute shouldBe None
+      accountRepo.insert(otherInstitutionId, session.userId, "Foreign Parent", models.Category.LiquidCapital).execute shouldBe None
       accountRepo
-        .insert(archivedInstitutionId, session.userId, "Archived Parent")
+        .insert(archivedInstitutionId, session.userId, "Archived Parent", models.Category.LiquidCapital)
         .execute shouldBe None
     }
   }

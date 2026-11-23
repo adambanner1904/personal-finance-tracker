@@ -28,6 +28,13 @@
         Symbol("class") -> "form-field",
         Symbol("maxlength") -> "300"
       )
+      @select(
+        accountForm("category"),
+        models.Category.options,
+        Symbol("_label") -> "Category",
+        Symbol("_default") -> "Choose a category",
+        Symbol("class") -> "form-field"
+      )
       <input type="submit" value="Submit">
     }
   }

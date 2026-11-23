@@ -26,7 +26,7 @@ class RenameInstitutionControllerSpec
 
       // Verify the result
       status(result) shouldBe OK
-      contentAsString(result) should include("Rename Institution")
+      contentAsString(result) should include("Edit Institution")
       contentAsString(result) should include("<label for=\"name\">Name</label>")
     }
 
@@ -43,8 +43,8 @@ class RenameInstitutionControllerSpec
 
       // Verify the result
       status(result) shouldBe SEE_OTHER
-      redirectLocation(result) shouldBe Some(routes.InstitutionsController.list().url)   
-      flash(result).get("success") shouldBe Some("Institution 'Halifax' renamed to 'Renamed Bank'.")
+      redirectLocation(result) shouldBe Some(routes.InstitutionsController.detail(halifax.id).url)
+      flash(result).get("success") shouldBe Some("Institution 'Renamed Bank' updated.")
     }
 
     "handle form submission with invalid data" in {

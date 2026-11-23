@@ -1,17 +1,18 @@
 package controllers
 
 import basespecs.ControllerSpec
-import mocks.MockAccountService
+import mocks.{MockAccountService, MockInstitutionService}
 import play.api.test.Helpers.*
 import testdata.{FakeAccounts, FakeRequests}
 
 class AccountsControllerSpec
     extends ControllerSpec
     with MockAccountService
+    with MockInstitutionService
     with FakeAccounts
     with FakeRequests:
 
-  val controller = new AccountsController(fakeUserAction, mockAccountService, mcc)
+  val controller = new AccountsController(fakeUserAction, mockAccountService, mockInstitutionService, mcc)
 
   "AccountsController" should {
     "render active accounts with their institution" in {
@@ -33,7 +34,8 @@ class AccountsControllerSpec
       status(result) shouldBe OK
       contentAsString(result) should include(archivedAccount.name)
       contentAsString(result) should include("Halifax")
-      contentAsString(result) should include("Unarchive")
+      contentAsString(result) should include(routes.AccountsController.detail(archivedAccount.id).url)
+      contentAsString(result) should not include ">Unarchive</a>"
     }
 
     "archive and unarchive accounts with feedback" in {

@@ -50,16 +50,16 @@ class OrderingRepositorySpec extends DbSpec:
     "retain archived account slots and append within the correct institution" in {
       val user   = insertTestUser()
       val bank   = institutions.insert("Bank", user).execute.value
-      val first  = accounts.insert(bank, user, "Savings").execute.value
-      val hidden = accounts.insert(bank, user, "ISA").execute.value
-      val last   = accounts.insert(bank, user, "Current").execute.value
+      val first  = accounts.insert(bank, user, "Savings", models.Category.LiquidCapital).execute.value
+      val hidden = accounts.insert(bank, user, "ISA", models.Category.LiquidCapital).execute.value
+      val last   = accounts.insert(bank, user, "Current", models.Category.LiquidCapital).execute.value
       accounts.archive(hidden, user).execute
       accounts.reorder(bank, user, List(last, first)).execute shouldBe ReorderResult.Saved(
         List(last, first),
       )
       accountPositions(bank) shouldBe List(last -> 1L, hidden -> 2L, first -> 3L)
-      accounts.rename(last, user, "ZZ Renamed").execute shouldBe true
-      val appended = accounts.insert(bank, user, "New").execute.value
+      accounts.update(last, user, "ZZ Renamed", models.Category.LiquidCapital).execute shouldBe true
+      val appended = accounts.insert(bank, user, "New", models.Category.LiquidCapital).execute.value
       accountPositions(bank).last shouldBe (appended -> 4L)
       accounts.unarchive(hidden, user).execute
       accounts.list(user).execute.map(_.account.id) shouldBe List(last, hidden, first, appended)
@@ -75,8 +75,8 @@ class OrderingRepositorySpec extends DbSpec:
       val user               = insertTestUser()
       val first              = institutions.insert("First", user).execute.value
       val second             = institutions.insert("Second", user).execute.value
-      val a                  = accounts.insert(first, user, "A").execute.value
-      val b                  = accounts.insert(first, user, "B").execute.value
+      val a                  = accounts.insert(first, user, "A", models.Category.LiquidCapital).execute.value
+      val b                  = accounts.insert(first, user, "B", models.Category.LiquidCapital).execute.value
       val beforeInstitutions = institutionPositions(user)
       val beforeAccounts     = accountPositions(first)
       val failure            = institutions.reorder(user, List(second, first)) *>
@@ -98,7 +98,7 @@ class OrderingRepositorySpec extends DbSpec:
       institutionPositions(user).map(_._2) shouldBe List(1L, 2L)
       val ids = Await.result(
         Future.sequence(
-          List("A", "B").map(name => Future(accounts.insert(banks.head, user, name).execute.value)),
+          List("A", "B").map(name => Future(accounts.insert(banks.head, user, name, models.Category.LiquidCapital).execute.value)),
         ),
         15.seconds,
       )
@@ -110,8 +110,8 @@ class OrderingRepositorySpec extends DbSpec:
       val user    = insertTestUser()
       val bank    = institutions.insert("Bank", user).execute.value
       val other   = institutions.insert("Other", user).execute.value
-      val a       = accounts.insert(bank, user, "A").execute.value
-      val b       = accounts.insert(bank, user, "B").execute.value
+      val a       = accounts.insert(bank, user, "A", models.Category.LiquidCapital).execute.value
+      val b       = accounts.insert(bank, user, "B", models.Category.LiquidCapital).execute.value
       val ready   = new CountDownLatch(1)
       val release = new CountDownLatch(1)
       val saving  = Future {
@@ -131,7 +131,7 @@ class OrderingRepositorySpec extends DbSpec:
           institutions.insert("New", user).void,
           institutions.archive(other, user).void,
           institutions.unarchive(other, user).void,
-          accounts.insert(bank, user, "New").void,
+          accounts.insert(bank, user, "New", models.Category.LiquidCapital).void,
           accounts.reorder(bank, user, List(a, b)).void,
           accounts.archive(a, user).void,
           accounts.unarchive(a, user).void,

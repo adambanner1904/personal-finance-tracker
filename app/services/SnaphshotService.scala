@@ -2,7 +2,7 @@ package services
 
 import forms.snapshots.SnapshotFormData
 import implicits.Repository.*
-import models.{SnapshotCreationResult, SnapshotDetail, SnapshotPage, SnapshotUpdateResult}
+import models.{SnapshotCreationResult, SnapshotDetail, SnapshotOverview, SnapshotPage, SnapshotUpdateResult}
 import org.postgresql.util.PSQLException
 import models.db.Transactor
 import persistence.SnapshotRepository
@@ -20,6 +20,10 @@ class SnapshotService @Inject() (implicit
       if page > 1 && requestedRows.isEmpty then (snapshotRepo.listPage(userId, 1).execute, 1)
       else (requestedRows, page)
     SnapshotPage(rows.take(SnapshotPage.pageSize), actualPage, rows.size > SnapshotPage.pageSize)
+
+  def overview(userId: Long): SnapshotOverview =
+    val snapshots = snapshotRepo.latestTwo(userId).execute
+    SnapshotOverview(snapshots.headOption, snapshots.drop(1).headOption)
 
   def findById(snapshotId: Long, userId: Long): Option[SnapshotDetail] =
     snapshotRepo.findById(snapshotId, userId).execute

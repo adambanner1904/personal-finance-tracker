@@ -24,19 +24,14 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th scope="col">Order</th><th>Name</th><th></th></tr>
+                <tr><th scope="col">Order</th><th>Name</th><th>Category</th></tr>
               </thead>
               <tbody data-order-list>
                 @for((row, index) <- group.zipWithIndex) {
                   <tr data-order-id="@row.account.id">
                     <td>@components.orderControls(row.account.name, index, group.size)</td>
-                    <td>@row.account.name</td>
-                    <td>
-                      <div class="actions">
-                        <a class="button button-secondary" href="@routes.RenameAccountController.get(row.account.id)">Rename</a>
-                        <a class="button button-secondary" href="@routes.AccountsController.archive(row.account.id)">Archive</a>
-                      </div>
-                    </td>
+                    <td><a href="@routes.AccountsController.detail(row.account.id)">@row.account.name</a></td>
+                    <td>@row.account.category.map(_.label).getOrElse("Not classified")</td>
                   </tr>
                 }
               </tbody>

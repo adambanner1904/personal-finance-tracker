@@ -26,8 +26,8 @@ class SnapshotManagementSpec extends DbSpec:
     val user      = insertTestUser()
     val session   = sessions.insert(user, validSession.expiresAt).execute
     val bank      = institutions.insert("Bank", user).execute.value
-    val first     = accounts.insert(bank, user, "First").execute.value
-    val second    = accounts.insert(bank, user, "Second").execute.value
+    val first     = accounts.insert(bank, user, "First", models.Category.LiquidCapital).execute.value
+    val second    = accounts.insert(bank, user, "Second", models.Category.LiquidCapital).execute.value
     val Saved(id) = snapshots
       .create(
         user,
@@ -117,7 +117,7 @@ class SnapshotManagementSpec extends DbSpec:
     "group edit fields by institution while preserving indexes, repeated names and invalid raw values" in {
       val f          = setup()
       val otherBank  = institutions.insert("Other bank", f.user).execute.value
-      val otherFirst = accounts.insert(otherBank, f.user, "First").execute.value
+      val otherFirst = accounts.insert(otherBank, f.user, "First", models.Category.LiquidCapital).execute.value
       val Saved(id)  = snapshots
         .create(
           f.user,

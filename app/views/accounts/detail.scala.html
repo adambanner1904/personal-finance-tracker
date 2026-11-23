@@ -1,0 +1,25 @@
+@(account: models.Account, institution: models.Institution)(implicit flash: Flash)
+
+@layout.authenticated("Account", "accounts") {
+  <div class="page-header">
+    <h1>@account.name</h1>
+    <div class="actions">
+      <a class="button button-primary" href="@routes.RenameAccountController.get(account.id)">Edit</a>
+      @if(account.archivedAt.isDefined) {
+        <a class="button button-secondary" href="@routes.AccountsController.unarchive(account.id)">Unarchive</a>
+      } else {
+        <a class="button button-secondary" href="@routes.AccountsController.archive(account.id)">Archive</a>
+      }
+    </div>
+  </div>
+  <dl>
+    <dt>Institution</dt><dd><a href="@routes.InstitutionsController.detail(institution.id)">@institution.name</a></dd>
+    <dt>Category</dt><dd>@account.category.map(_.label).getOrElse("Not classified")</dd>
+    <dt>Status</dt><dd>@if(account.archivedAt.isDefined) {Archived} else {Active}</dd>
+  </dl>
+  @if(account.archivedAt.isDefined) {
+    <a href="@routes.AccountsController.archived()">Back to archived accounts</a>
+  } else {
+    <a href="@routes.AccountsController.list()">Back to accounts</a>
+  }
+}

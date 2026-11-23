@@ -3,7 +3,7 @@ package controllers
 import javax.inject.{Inject, Singleton}
 
 import action.*
-import forms.accounts.{RenameAccountData, RenameAccountForm}
+import forms.accounts.RenameAccountForm
 import play.api.mvc.*
 import services.AccountService
 
@@ -19,7 +19,10 @@ class RenameAccountController @Inject() (
       case Some(account) =>
         Ok(views.html.accounts.rename(
           account,
-          RenameAccountForm.renameAccountForm.fill(RenameAccountData(account.name)),
+          RenameAccountForm.renameAccountForm.bind(Map(
+            "name" -> account.name,
+            "category" -> account.category.map(_.key).getOrElse(""),
+          )).discardingErrors,
         ))
       case None =>
         NotFound
@@ -35,9 +38,9 @@ class RenameAccountController @Inject() (
           formWithErrors =>
             BadRequest(views.html.accounts.rename(account, formWithErrors)),
           accountData =>
-            if accountService.renameAccount(accountId, request.userId, accountData.name) then
-              Redirect(routes.AccountsController.list())
-                .flashing("success" -> s"Account '${account.name}' renamed to '${accountData.name}'.")
+            if accountService.updateAccount(accountId, request.userId, accountData.name, accountData.category) then
+              Redirect(routes.AccountsController.detail(accountId))
+                .flashing("success" -> s"Account '${accountData.name}' updated.")
             else
               NotFound
         )

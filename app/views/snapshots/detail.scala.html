@@ -9,6 +9,7 @@
     </div>
   </div>
   <p>Total: @views.formatters.Money.format(detail.total)</p>
+  @components.categoryTotals(detail)
   @detail.snapshot.notes.map { notes =>
     <p>Notes: @notes</p>
   }

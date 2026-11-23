@@ -14,13 +14,13 @@ class RenameAccountControllerSpec
   val controller = new RenameAccountController(fakeUserAction, mockAccountService, mcc)
 
   "RenameAccountController" should {
-    "render the rename form for an account owned by the user" in {
+    "render the combined edit form for an account owned by the user" in {
       mockFindAccount(currentAccount.id, validUserId)(Some(currentAccount))
 
       val result = controller.get(currentAccount.id).apply(userRequest)
 
       status(result) shouldBe OK
-      contentAsString(result) should include("Rename Account")
+      contentAsString(result) should include("Edit Account")
       contentAsString(result) should include(currentAccount.name)
       contentAsString(result) should include("<label for=\"name\">Name</label>")
     }
@@ -35,19 +35,19 @@ class RenameAccountControllerSpec
 
     "rename a valid account and reject an empty name" in {
       mockFindAccount(currentAccount.id, validUserId)(Some(currentAccount))
-      mockRenameAccount(currentAccount.id, validUserId, "Renamed Account")(true)
+      mockUpdateAccount(currentAccount.id, validUserId, "Renamed Account", models.Category.Pension)(true)
       val validRequest = fakeUserRequest(
         validSession,
         routes.RenameAccountController.post(currentAccount.id).url,
-        Some(Map("name" -> "Renamed Account")),
+        Some(Map("name" -> "Renamed Account", "category" -> "Pension")),
       )
 
       val validResult = controller.post(currentAccount.id).apply(validRequest)
 
       status(validResult) shouldBe SEE_OTHER
-      redirectLocation(validResult) shouldBe Some(routes.AccountsController.list().url)
+      redirectLocation(validResult) shouldBe Some(routes.AccountsController.detail(currentAccount.id).url)
       flash(validResult).get("success") shouldBe Some(
-        s"Account '${currentAccount.name}' renamed to 'Renamed Account'."
+        "Account 'Renamed Account' updated."
       )
 
       mockFindAccount(currentAccount.id, validUserId)(Some(currentAccount))

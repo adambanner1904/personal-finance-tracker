@@ -1,41 +1,37 @@
 package controllers
 
-import play.api.*
 import play.api.mvc.*
-
 import javax.inject.{Inject, Singleton}
-
 import action.*
-
-import forms.institutions.RenameInstitutionForm.renameInstitutionForm
+import forms.institutions.{RenameInstitutionData, RenameInstitutionForm}
 import services.InstitutionService
 
 @Singleton
 class RenameInstitutionController @Inject() (
   authenticatedAction: UserAction,
   institutionService: InstitutionService,
-  val mcc: MessagesControllerComponents
+  val mcc: MessagesControllerComponents,
 ) extends MessagesAbstractController(mcc):
 
   def get(institutionId: Long) = authenticatedAction { implicit request: UserRequest[?] =>
-    val institution = institutionService.findById(institutionId, request.userId).getOrElse(throw new NoSuchElementException(s"Institution with ID $institutionId not found for user ${request.userId}"))
-    Ok(views.html.institutions.rename(institution, renameInstitutionForm))
+    institutionService.findById(institutionId, request.userId) match
+      case Some(institution) =>
+        Ok(views.html.institutions.rename(
+          institution,
+          RenameInstitutionForm.renameInstitutionForm.fill(RenameInstitutionData(institution.name)),
+        ))
+      case None => NotFound
   }
 
   def post(institutionId: Long) = authenticatedAction { implicit request: UserRequest[?] =>
-    renameInstitutionForm
-      .bindFromRequest()
-      .fold(
-        formWithErrors =>
-          BadRequest(views.html.institutions.rename(institutionService.findById(institutionId, request.userId).getOrElse(throw new NoSuchElementException(s"Institution with ID $institutionId not found for user ${request.userId}")), formWithErrors)),
-        institutionData =>
-          institutionService.findById(institutionId, request.userId) match
-            case Some(institution) =>
-              institutionService.renameInstitution(institutionId, request.userId)(institutionData.name)
-              Redirect(routes.InstitutionsController.list())
-                .flashing("success" -> s"Institution '${institution.name}' renamed to '${institutionData.name}'.")
-            case None =>
-              Redirect(routes.InstitutionsController.list())
-                .flashing("error" -> s"Institution with ID $institutionId not found.")
-      )
+    institutionService.findById(institutionId, request.userId) match
+      case None => NotFound
+      case Some(institution) =>
+        RenameInstitutionForm.renameInstitutionForm.bindFromRequest().fold(
+          errors => BadRequest(views.html.institutions.rename(institution, errors)),
+          data =>
+            institutionService.renameInstitution(institutionId, request.userId)(data.name)
+            Redirect(routes.InstitutionsController.detail(institutionId))
+              .flashing("success" -> s"Institution '${data.name}' updated."),
+        )
   }

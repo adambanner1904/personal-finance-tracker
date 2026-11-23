@@ -25,8 +25,8 @@ class SnapshotListSpec extends DbSpec:
 
   private def seed(userId: Long, count: Int): Unit =
     val bank   = institutions.insert("Bank", userId).execute.value
-    val first  = accounts.insert(bank, userId, "First").execute.value
-    val second = accounts.insert(bank, userId, "Second").execute.value
+    val first  = accounts.insert(bank, userId, "First", models.Category.LiquidCapital).execute.value
+    val second = accounts.insert(bank, userId, "Second", models.Category.LiquidCapital).execute.value
     // Insert out of date order; each snapshot has more than one entry.
     for i <- (0 until count).reverse do
       snapshots

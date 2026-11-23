@@ -26,7 +26,7 @@ class AddAccountController @Inject() (
       formWithErrors =>
         BadRequest(views.html.accounts.create(formWithErrors, institutions)),
       accountData =>
-        accountService.addAccount(accountData.institutionId, request.userId, accountData.name) match
+        accountService.addAccount(accountData.institutionId, request.userId, accountData.name, accountData.category) match
           case Some(_) =>
             Redirect(routes.AccountsController.list())
               .flashing("success" -> s"Account '${accountData.name}' created.")

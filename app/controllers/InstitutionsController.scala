@@ -23,6 +23,12 @@ class InstitutionsController @Inject() (
     Ok(views.html.institutions.list(institutions))
   }
 
+  def detail(institutionId: Long) = authenticatedAction { implicit request: UserRequest[?] =>
+    institutionService.findById(institutionId, request.userId) match
+      case Some(institution) => Ok(views.html.institutions.detail(institution))
+      case None => NotFound
+  }
+
   def reorder() = authenticatedAction { implicit request: UserRequest[?] =>
     ReorderForm.form
       .bindFromRequest()

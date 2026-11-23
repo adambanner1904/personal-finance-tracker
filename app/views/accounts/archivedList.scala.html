@@ -17,19 +17,15 @@
           <tr>
             <th>Name</th>
             <th>Institution</th>
-            <th></th>
+            <th>Category</th>
           </tr>
         </thead>
         <tbody>
           @for(accountWithInstitution <- accounts) {
             <tr>
-              <td>@accountWithInstitution.account.name</td>
+              <td><a href="@routes.AccountsController.detail(accountWithInstitution.account.id)">@accountWithInstitution.account.name</a></td>
               <td>@accountWithInstitution.institutionName</td>
-              <td>
-                <div class="actions">
-                  <a class="button button-secondary" href="@routes.AccountsController.unarchive(accountWithInstitution.account.id)">Unarchive</a>
-                </div>
-              </td>
+              <td>@accountWithInstitution.account.category.map(_.label).getOrElse("Not classified")</td>
             </tr>
           }
         </tbody>
