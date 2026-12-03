@@ -1,8 +1,19 @@
 @(overview: models.SnapshotOverview)(implicit flash: Flash)
 
-@layout.authenticated("Overview", "dashboard") {
+@import models.Category
+@import views.formatters.Money
+
+@percentage(value: Option[BigDecimal]) = @{
+  value.fold("N/A") { amount =>
+    val rounded = amount.setScale(2, BigDecimal.RoundingMode.HALF_UP)
+    val sign = if (rounded > 0) "+" else if (rounded < 0) "−" else ""
+    s"${sign}${rounded.abs.bigDecimal.toPlainString}%"
+  }
+}
+
+@layout.authenticated("Overview", "dashboard", responsiveViewport = true) {
   <div class="page-header">
-    <h1>Overview</h1>
+    <h1 class="page-title">Overview</h1>
     <div class="actions">
       <a class="button button-primary" href="@routes.AddSnapshotController.get()">Record a snapshot</a>
       <a class="button button-secondary" href="@routes.SnapshotController.list()">Snapshot history</a>
@@ -10,37 +21,77 @@
   </div>
   @overview.latest match {
     case None => {
-      <p>No snapshots yet. Record your first snapshot to see your balances.</p>
+      <p class="empty-state">No snapshots yet. Record your first snapshot to see your balances.</p>
     }
     case Some(latest) => {
-      <p>Latest snapshot: <a href="@routes.SnapshotController.detail(latest.snapshot.id)">@latest.snapshot.date</a></p>
-      <p>Total: @views.formatters.Money.format(latest.total)</p>
-      @components.categoryTotals(latest)
-      @overview.previous.map { previous =>
-        <section aria-labelledby="snapshot-changes">
-          <h2 id="snapshot-changes">Changes since @previous.snapshot.date</h2>
-          @overview.totalChange.map { change =>
-            <p>Overall change: @views.formatters.Money.signed(change)</p>
+      <p class="overview-dates">
+        <span>Latest snapshot: <a href="@routes.SnapshotController.detail(latest.snapshot.id)">@latest.snapshot.date</a></span>
+        @for(previous <- overview.previous) {
+          <span>Compared with: <a href="@routes.SnapshotController.detail(previous.snapshot.id)">@previous.snapshot.date</a></span>
+        }
+      </p>
+      @defining(latest.categoryTotals.toList.flatten.toMap) { balances =>
+        @defining(overview.categoryChanges.toList.flatten.toMap) { changes =>
+          @defining(overview.categoryPercentageChanges) { percentages =>
+            <div class="table-wrap overview-table-wrap" role="region" aria-label="Snapshot balances and changes" tabindex="0">
+              <table class="overview-table">
+                <caption class="sr-only">Snapshot balances and changes</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    @for(category <- Category.values) {
+                      <th scope="col">@category.label</th>
+                    }
+                    <th scope="col" class="overview-overall">Overall</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Balance</th>
+                    @for(category <- Category.values) {
+                      <td>@balances.get(category).map(Money.format).getOrElse("N/A")</td>
+                    }
+                    <td class="overview-overall">@Money.format(latest.total)</td>
+                  </tr>
+                  @for(change <- overview.totalChange) {
+                    <tr>
+                      <th scope="row">£ change</th>
+                      @for(category <- Category.values) {
+                        <td>@changes.get(category).map(Money.signed).getOrElse("N/A")</td>
+                      }
+                      <td class="overview-overall">@Money.signed(change)</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">% change</th>
+                      @for(category <- Category.values) {
+                        <td>@percentage(percentages.get(category))</td>
+                      }
+                      <td class="overview-overall">@percentage(overview.totalPercentageChange)</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
-          @overview.categoryChanges match {
-            case Some(changes) => {
-              <dl>
-                @for((category, change) <- changes) {
-                  <dt>@category.label</dt><dd>@views.formatters.Money.signed(change)</dd>
-                }
-              </dl>
-            }
-            case None => {
-              <p>Category changes are unavailable until accounts in both snapshots are classified:</p>
-              <ul>
-                @for(account <- overview.unclassifiedAccounts) {
-                  <li><a href="@routes.RenameAccountController.get(account.accountId)">@account.institutionName — @account.accountName</a></li>
-                }
-              </ul>
-            }
+        }
+      }
+      @if(overview.unclassifiedAccounts.nonEmpty) {
+        <div class="alert alert-warning overview-warning">
+          @if(latest.unclassifiedAccounts.nonEmpty) {
+            <p>Category totals are incomplete.</p>
           }
-          <p>Changes compare recorded balances, not investment returns.</p>
-        </section>
+          @if(overview.previous.isDefined) {
+            <p>Category changes are unavailable until accounts in both snapshots are classified.</p>
+          }
+          <ul>
+            @for(account <- overview.unclassifiedAccounts) {
+              <li><a href="@routes.RenameAccountController.get(account.accountId)">@account.institutionName — @account.accountName</a></li>
+            }
+          </ul>
+        </div>
+      }
+      @if(overview.previous.isDefined) {
+        <p class="text-muted">Changes compare recorded balances, not investment returns. Percentage change is unavailable when the previous balance is zero or negative.</p>
       }
     }
   }

@@ -456,6 +456,82 @@ tr:last-child td {
   border-bottom: 0;
 }
 
+/* Snapshot overview */
+
+.overview-dates {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  row-gap: var(--space-1);
+  color: var(--text-muted);
+}
+
+.overview-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.overview-table-wrap:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.overview-table :is(th, td) {
+  text-align: right;
+  padding: var(--space-3) var(--space-4);
+  white-space: nowrap;
+}
+
+.overview-table :is(th, td):first-child {
+  text-align: left;
+}
+
+.overview-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-table .overview-overall {
+  border-left: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.overview-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.overview-warning {
+  margin-top: var(--space-4);
+}
+
+.overview-warning :is(p, ul) {
+  margin-block: var(--space-1);
+}
+
+/* Account detail */
+
+.account-details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-3) var(--space-6);
+  max-width: 34rem;
+}
+
+.account-details :is(dt, dd) {
+  margin: 0;
+}
+
+.account-details dt {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.account-details dd {
+  overflow-wrap: anywhere;
+}
+
 /* Ordering controls */
 
 .order-controls {

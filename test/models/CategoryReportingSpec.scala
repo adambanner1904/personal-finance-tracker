@@ -67,9 +67,30 @@ class CategoryReportingSpec extends AnyWordSpec with Matchers with OptionValues:
       unclassified.categoryTotals shouldBe None
       val overview = SnapshotOverview(Some(current), Some(unclassified))
       overview.totalChange shouldBe Some(BigDecimal(100))
+      overview.totalPercentageChange shouldBe Some(BigDecimal(100))
+      overview.categoryPercentageChanges shouldBe empty
       overview.categoryChanges shouldBe None
       overview.unclassifiedAccounts.map(_.accountId) shouldBe List(1L)
       SnapshotOverview(Some(unclassified), Some(current)).categoryChanges shouldBe None
+    }
+
+    "compute percentages only for positive starting balances without hiding monetary changes" in {
+      val previous = detail(1,
+        entry(1, -100, Some(Category.LiquidCapital)),
+        entry(2, 100, Some(Category.Pension)),
+      )
+      val current = detail(2,
+        entry(1, -50, Some(Category.LiquidCapital)),
+        entry(2, 100, Some(Category.Pension)),
+        entry(3, 50, Some(Category.HouseDeposit)),
+      )
+      val overview = SnapshotOverview(Some(current), Some(previous))
+      overview.totalChange shouldBe Some(BigDecimal(100))
+      overview.totalPercentageChange shouldBe None
+      overview.categoryPercentageChanges shouldBe Map(Category.Pension -> BigDecimal(0))
+      overview.categoryChanges.value.toMap.apply(Category.LiquidCapital) shouldBe BigDecimal(50)
+      SnapshotOverview(Some(current), Some(detail(1, entry(1, -100, Some(Category.LiquidCapital)))))
+        .totalPercentageChange shouldBe None
     }
 
     "calculate signed differences without inventing missing comparisons" in {

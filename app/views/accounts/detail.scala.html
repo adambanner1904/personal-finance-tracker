@@ -1,6 +1,6 @@
 @(account: models.Account, institution: models.Institution)(implicit flash: Flash)
 
-@layout.authenticated("Account", "accounts") {
+@layout.authenticated("Account", "accounts", responsiveViewport = true) {
   <div class="page-header">
     <h1>@account.name</h1>
     <div class="actions">
@@ -12,7 +12,7 @@
       }
     </div>
   </div>
-  <dl>
+  <dl class="card account-details">
     <dt>Institution</dt><dd><a href="@routes.InstitutionsController.detail(institution.id)">@institution.name</a></dd>
     <dt>Category</dt><dd>@account.category.map(_.label).getOrElse("Not classified")</dd>
     <dt>Status</dt><dd>@if(account.archivedAt.isDefined) {Archived} else {Active}</dd>

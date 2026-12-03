@@ -1,9 +1,12 @@
-@(title: String, activeSection: String)(content: Html)(implicit flash: Flash)
+@(title: String, activeSection: String, responsiveViewport: Boolean = false)(content: Html)(implicit flash: Flash)
 
 <!DOCTYPE html>
 <html lang="en">
     <head>
         <title>@title</title>
+        @if(responsiveViewport) {
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+        }
         <link rel="stylesheet" media="screen" href="@routes.Assets.versioned("stylesheets/main.css")">
         <link rel="shortcut icon" type="image/png" href="@routes.Assets.versioned("images/favicon.png")">
     </head>
